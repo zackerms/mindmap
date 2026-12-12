@@ -6,6 +6,7 @@
   --muted: light-dark(#8a8a94, #8b8b95);
   --line: light-dark(#c9c9d1, #46464f);
   --accent: light-dark(#6965db, #a8a5ff);
+  --dot: light-dark(#d5d5dc, #313138);
   font: 15px/1.5 system-ui, sans-serif;
   background: var(--bg);
   color: var(--text);
@@ -27,6 +28,8 @@ body {
   touch-action: none;
   user-select: none;
   cursor: grab;
+  background-image: radial-gradient(circle, var(--dot) 1px, transparent 1.5px);
+  background-size: 24px 24px;
 }
 
 .canvas:active {

@@ -89,7 +89,10 @@ export class View {
   pan(dx: number, dy: number) {
     this.x += dx;
     this.y += dy;
-    this.world.style.transform = `translate(${Math.round(this.x)}px, ${Math.round(this.y)}px)`;
+    const [x, y] = [Math.round(this.x), Math.round(this.y)];
+    this.world.style.transform = `translate(${x}px, ${y}px)`;
+    // The dot grid moves with the map, giving a sense of distance.
+    this.canvas.style.backgroundPosition = `${x}px ${y}px`;
   }
 
   /** Puts the start of the document at the left, vertically centred. */
