@@ -1,6 +1,7 @@
 const en = {
   placeholder: "Type something",
   newFile: "New",
+  newMap: "New mind map",
   open: "Open",
   save: "Save",
   copy: "Copy Markdown",
@@ -25,6 +26,7 @@ export type Messages = typeof en;
 const ja: Messages = {
   placeholder: "入力する",
   newFile: "新規",
+  newMap: "新しいマインドマップ",
   open: "開く",
   save: "保存",
   copy: "Markdown をコピー",

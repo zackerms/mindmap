@@ -3,6 +3,7 @@ import {
   addChild,
   addSibling,
   createDoc,
+  createNode,
   indent,
   locate,
   move,
@@ -123,7 +124,24 @@ export class MindDocument {
     if (previous && serialize(previous.root.children) === serialize(this.root.children)) {
       this.past.pop();
       this.selected = previous.selected;
+      this.frame = previous.frame;
     }
+  }
+
+  /** Starts another map, written as a new list at the end of the file. */
+  addMap() {
+    this.finishEdit();
+    if (this.isBlank) return this.startEdit(this.root.children[0].id);
+    this.checkpoint();
+    const { texts, eol } = this.frame;
+    // A blank line keeps the new list apart from whatever comes before it.
+    const before = `${texts.at(-1)!.replace(/\n+$/, "")}\n`;
+    const separator = before === "\n" ? before : `${before}\n`;
+    this.frame = { texts: [...texts.slice(0, -1), separator, ""], eol };
+    const node = createNode();
+    node.list = this.frame.texts.length - 2;
+    this.root.children.push(node);
+    this.edit(node.id);
   }
 
   addSibling() {

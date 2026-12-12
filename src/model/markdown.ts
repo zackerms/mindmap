@@ -97,9 +97,11 @@ export function parseFile(markdown: string): ParsedFile {
 /** Puts the lists back between the text of their file. */
 export function compose(nodes: MindNode[], { texts, eol }: Frame): string {
   const last = texts.length - 2;
-  const lists = texts
-    .slice(0, -1)
-    .map((text, list) => text + serialize(nodes.filter((n) => Math.min(n.list ?? 0, last) === list)));
+  const lists = texts.slice(0, -1).map((text, list) => {
+    const body = serialize(nodes.filter((node) => Math.min(node.list ?? 0, last) === list));
+    // An emptied list takes the blank lines that set it apart along with it.
+    return !body && list > 0 && !text.trim() ? "" : text + body;
+  });
   const result = lists.join("") + texts[texts.length - 1];
   return eol === "\n" ? result : result.replaceAll("\n", eol);
 }

@@ -6,6 +6,7 @@ export type Command = (doc: MindDocument) => void;
 export const commands = {
   addSibling: (doc) => doc.addSibling(),
   addChild: (doc) => doc.addChild(),
+  addMap: (doc) => doc.addMap(),
   /** Goes to the first child, or creates one for a leaf. */
   descend: (doc) => doc.descend(),
   indent: (doc) => doc.indent(),

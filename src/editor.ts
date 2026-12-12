@@ -36,6 +36,10 @@ export class Editor {
     this.change((doc) => doc.replace(root, frame));
   }
 
+  addMap() {
+    this.change(commands.addMap);
+  }
+
   finishEdit() {
     if (this.doc.editing !== null) this.change((doc) => doc.finishEdit());
   }

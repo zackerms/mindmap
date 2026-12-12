@@ -3,6 +3,7 @@ import { Session } from "./files";
 import { messages, pickLocale } from "./i18n";
 import { MindDocument } from "./model/document";
 import { attachGestures } from "./view/gestures";
+import { attachContextMenu } from "./view/menu";
 import "./view/style.css";
 import { createToolbar } from "./view/toolbar";
 import { View } from "./view/view";
@@ -60,6 +61,8 @@ const editor = new Editor(
   },
   () => notify(t.copied),
 );
+
+attachContextMenu(canvas, [{ label: t.newMap, run: () => editor.addMap() }]);
 
 window.addEventListener("keydown", (event) => {
   if (!(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey) return;

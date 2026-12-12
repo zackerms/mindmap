@@ -36,6 +36,7 @@ Use `Ctrl` instead of `⌘` on Windows and Linux.
 
 Click or tap a node to get buttons for adding a child or, below the top level, a
 sibling.
+Right-click the canvas to start another map in the same file.
 Drag the background or scroll to pan. Pinch, or scroll while holding `⌘`, to zoom.
 
 ## Files

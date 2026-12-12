@@ -19,7 +19,8 @@ export function attachGestures(view: View) {
 
   canvas.addEventListener("pointerdown", (event) => {
     const target = event.target as HTMLElement;
-    if (target.closest("button")) return;
+    // Only the primary button drags; the others open menus.
+    if (event.button !== 0 || target.closest("button")) return;
     const node = target.closest(".node");
     // A mouse drags only the background; fingers may start anywhere but on text being edited.
     if (node && (event.pointerType === "mouse" || node.classList.contains("editing"))) return;

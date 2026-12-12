@@ -93,6 +93,20 @@ describe("MindDocument", () => {
     expect(doc.toMarkdown()).toBe("# A\n- a\n- b\n\n# B\n- a2\n");
   });
 
+  it("starts another map as a separate list", () => {
+    const doc = open("- a\n");
+    doc.addMap();
+    doc.finishEdit();
+    expect(doc.toMarkdown()).toBe("- a\n");
+
+    doc.addMap();
+    doc.setText("b");
+    doc.finishEdit();
+    expect(doc.toMarkdown()).toBe("- a\n\n- b\n");
+    doc.delete();
+    expect(doc.toMarkdown()).toBe("- a\n");
+  });
+
   it("fills a blank document with a pasted list", () => {
     const doc = new MindDocument();
     doc.paste(parse("- x\n- y\n"));
