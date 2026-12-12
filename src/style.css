@@ -173,16 +173,35 @@ body {
 
 .add {
   z-index: 1;
+  display: grid;
+  place-items: center;
   width: 18px;
   height: 18px;
   margin: -9px 0 0 -9px;
   padding: 0;
   border: 0;
-  border-radius: 50%;
-  background: var(--accent);
-  color: var(--surface);
-  font: 15px/18px system-ui, sans-serif;
+  border-radius: 6px;
+  /* Matches the canvas so edges behind the icon do not cross it. */
+  background: var(--bg);
+  color: var(--accent);
   cursor: pointer;
+}
+
+.add:hover {
+  background: color-mix(in srgb, var(--accent) 16%, var(--bg));
+}
+
+.add svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.add svg .solid {
+  fill: currentColor;
 }
 
 .add[hidden] {

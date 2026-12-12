@@ -7,6 +7,16 @@ const GRID = 24;
 const MIN_SCALE = 0.1;
 const MAX_SCALE = 4;
 
+// The filled box is the selected node; the outlined one shows where the new node goes.
+const ICONS = {
+  child:
+    '<rect class="solid" x="1" y="9" width="6" height="6" rx="1"/><path d="M7 12h4"/>' +
+    '<rect x="11" y="6" width="12" height="12" rx="2"/><path d="M17 9v6M14 12h6"/>',
+  sibling:
+    '<rect class="solid" x="5" y="1" width="14" height="6" rx="1"/>' +
+    '<rect x="5" y="11" width="14" height="12" rx="2"/><path d="M12 14v6M9 17h6"/>',
+};
+
 export interface AddLabels {
   child: string;
   sibling: string;
@@ -45,7 +55,7 @@ export class View {
     button.dataset.add = kind;
     button.title = label;
     button.setAttribute("aria-label", label);
-    button.textContent = "+";
+    button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[kind]}</svg>`;
     button.tabIndex = -1;
     this.world.append(button);
     return button;
@@ -54,8 +64,8 @@ export class View {
   /** Places the add buttons to the right of and below a node. */
   showActions(id: number) {
     const { x, y, width, height } = this.boxes.get(id)!;
-    this.addChild.style.transform = `translate(${x + width + 14}px, ${y + height / 2}px)`;
-    this.addSibling.style.transform = `translate(${x + width / 2}px, ${y + height + 3}px)`;
+    this.addChild.style.transform = `translate(${x + width + 18}px, ${y + height / 2}px)`;
+    this.addSibling.style.transform = `translate(${x + width / 2}px, ${y + height + 11}px)`;
     this.addChild.hidden = this.addSibling.hidden = false;
   }
 
