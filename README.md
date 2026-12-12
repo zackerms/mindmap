@@ -1,0 +1,68 @@
+# mindmap
+
+A minimal, keyboard-driven mind map editor. Your map is just a Markdown list:
+
+```markdown
+- Trip
+  - Flights
+  - Hotel
+    - Near the station
+```
+
+No account, no server, no custom format. Open the file in any editor, paste it
+into an AI chat, or let a coding agent work on it.
+
+## Keys
+
+Use `Ctrl` instead of `⌘` on Windows and Linux.
+
+| Key                 | Action                                    |
+| ------------------- | ----------------------------------------- |
+| `Enter`             | New node on the same level                |
+| `Tab`               | New child (on a blank node: indent it)    |
+| `Shift` `Tab`       | Move up one level                         |
+| `Space` / `F2`      | Edit the selected node                    |
+| `Esc`               | Stop editing                              |
+| Arrows              | Move the selection                        |
+| `⌥` `↑` / `↓`       | Reorder                                   |
+| `Backspace`         | Delete the selected node and its children |
+| `⌘` `Z` / `⇧` `⌘` `Z` | Undo / redo                             |
+| `⌘` `C` / `X` / `V` | Copy, cut or paste nodes as Markdown      |
+| `⌘` `O` / `⌘` `S`   | Open / save                               |
+
+Drag the background or scroll to pan.
+
+## Files
+
+- Chrome and Edge save back to the file you opened. Other browsers download a copy.
+- If another program changes the open file, it is reloaded when you return to the
+  window. With unsaved changes you are warned before anything is overwritten.
+- A file containing more than a bullet list is opened but never overwritten.
+- Each node is a single line.
+
+The UI is available in English and Japanese and follows the browser language.
+
+## Development
+
+Requires Node.js 22.
+
+```sh
+npm install
+npm run dev
+npm test
+npm run build   # static files in dist/
+```
+
+## Deployment
+
+The build is static, so any static host works. `wrangler.jsonc` is set up for
+[Cloudflare Workers static assets](https://developers.cloudflare.com/workers/static-assets/):
+
+```sh
+npm run build
+npx wrangler deploy
+```
+
+## License
+
+[MIT](LICENSE)
