@@ -12,7 +12,7 @@ export interface Box extends Size {
 }
 
 const GAP_X = 48;
-const GAP_Y = 22;
+const GAP_Y = 14;
 const GAP_TREE = 32;
 
 /** Left-to-right tree layout with every parent centred on its subtree. */

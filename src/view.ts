@@ -65,7 +65,7 @@ export class View {
   showActions(id: number) {
     const { x, y, width, height } = this.boxes.get(id)!;
     this.addChild.style.transform = `translate(${x + width + 18}px, ${y + height / 2}px)`;
-    this.addSibling.style.transform = `translate(${x + width / 2}px, ${y + height + 11}px)`;
+    this.addSibling.style.transform = `translate(${x + width / 2}px, ${y + height + 8}px)`;
     this.addChild.hidden = this.addSibling.hidden = false;
   }
 
