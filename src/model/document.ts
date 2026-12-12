@@ -18,6 +18,9 @@ interface Snapshot {
   selected: number;
 }
 
+/** What a copy covers: the range, the selected branch or every map. */
+export type Scope = "range" | "node" | "all";
+
 export type Direction = "up" | "down" | "left" | "right";
 
 const HISTORY_LIMIT = 200;
@@ -33,6 +36,8 @@ export class MindDocument {
   editing: number | null = null;
   /** Nodes whose children are hidden. A matter of viewing, so never saved. */
   readonly collapsed = new Set<number>();
+  /** Several nodes picked together. Empty while only one is selected. */
+  readonly range = new Set<number>();
   private past: Snapshot[] = [];
   private future: Snapshot[] = [];
   private textAtEditStart = "";
@@ -48,6 +53,7 @@ export class MindDocument {
     this.selected = root.children[0].id;
     this.editing = null;
     this.collapsed.clear();
+    this.range.clear();
     this.past = [];
     this.future = [];
   }
@@ -86,14 +92,42 @@ export class MindDocument {
 
   select(id: number) {
     this.finishEdit();
+    this.range.clear();
     if (!this.has(id)) return;
     this.selected = id;
     this.unfoldAbove(id);
   }
 
+  setRange(ids: number[]) {
+    this.finishEdit();
+    this.range.clear();
+    for (const id of ids) if (this.has(id)) this.range.add(id);
+    const [first] = this.pick("range");
+    if (first) this.selected = first.id;
+  }
+
+  clearRange() {
+    this.range.clear();
+  }
+
+  /** The nodes in a scope as trees, skipping over those left out of a range. */
+  pick(scope: Scope): MindNode[] {
+    if (scope === "all") return this.root.children;
+    if (scope === "node") return [this.node(this.selected)];
+    const walk = (nodes: MindNode[]): MindNode[] =>
+      nodes.flatMap((node) => {
+        if (!this.range.has(node.id)) return walk(node.children);
+        // A folded node stands for everything it hides.
+        const children = this.collapsed.has(node.id) ? node.children : walk(node.children);
+        return [{ ...node, children }];
+      });
+    return walk(this.root.children);
+  }
+
   /** Hides or shows the children of a node, the selected one by default. */
   toggleFold(id = this.selected) {
     if (this.editing !== id) this.finishEdit();
+    this.range.clear();
     if (!this.has(id) || this.node(id).children.length === 0) return;
     if (!this.collapsed.delete(id)) this.collapsed.add(id);
     this.selected = id;
@@ -133,14 +167,8 @@ export class MindDocument {
     this.finishEdit();
     if (this.isBlank) return this.startEdit(this.root.children[0].id);
     this.checkpoint();
-    const { texts, eol } = this.frame;
-    // A blank line keeps the new list apart from whatever comes before it.
-    const before = `${texts.at(-1)!.replace(/\n+$/, "")}\n`;
-    const separator = before === "\n" ? before : `${before}\n`;
-    this.frame = { texts: [...texts.slice(0, -1), separator, ""], eol };
     const node = createNode();
-    node.list = this.frame.texts.length - 2;
-    this.root.children.push(node);
+    this.appendMap([node]);
     this.edit(node.id);
   }
 
@@ -171,32 +199,54 @@ export class MindDocument {
     this.restructure(() => move(this.root, this.selected, delta));
   }
 
+  /** Removes the selected node, or every node in the range, with all below them. */
   delete() {
     this.finishEdit();
+    const ids = this.range.size > 0 ? this.pick("range").flatMap(flatten) : [this.selected];
     this.checkpoint();
-    this.selected = remove(this.root, this.selected)!;
+    for (const id of ids) {
+      if (this.has(id)) this.selected = remove(this.root, id)!;
+    }
   }
 
-  /** The selected node and its descendants as a Markdown list. */
-  copy(): string {
-    return serialize([this.node(this.selected)]);
+  /** A scope as a Markdown list, by default the range or else the selected branch. */
+  copy(scope: Scope = this.range.size > 0 ? "range" : "node"): string {
+    return serialize(this.pick(scope));
   }
 
+  /** Unlike a copy, takes whole branches, so that nothing deleted gets lost. */
   cut(): string {
-    const text = this.copy();
+    const tops = this.range.size > 0 ? this.pick("range") : this.pick("node");
+    const text = serialize(tops.map((node) => this.node(node.id)));
     this.delete();
     return text;
   }
 
-  /** Adds the list under the selected node, or fills a blank document with it. */
+  /**
+   * Puts a list into the map. It becomes a map of its own, except while a node is
+   * being edited: then it goes under that node, or takes its place if blank.
+   */
   paste(nodes: MindNode[]) {
     if (nodes.length === 0) return;
-    this.finishEdit();
-    this.checkpoint();
-    if (this.isBlank) {
-      for (const node of nodes) node.list = this.root.children[0].list;
-      this.root.children = nodes;
-    } else this.node(this.selected).children.push(...nodes);
+    const target = this.editingNode;
+    if (target && !target.text.trim() && target.children.length === 0) {
+      // Part of the edit in progress, so it is undone together with it.
+      const { parent, index } = locate(this.root, target.id)!;
+      for (const node of nodes) node.list = target.list;
+      parent.children.splice(index, 1, ...nodes);
+      this.editing = null;
+    } else {
+      this.finishEdit();
+      this.checkpoint();
+      if (target) {
+        target.children.push(...nodes);
+      } else if (this.isBlank) {
+        for (const node of nodes) node.list = this.root.children[0].list;
+        this.root.children = nodes;
+      } else {
+        this.appendMap(nodes);
+      }
+    }
     this.selected = nodes[0].id;
     this.unfoldAbove(this.selected);
   }
@@ -235,6 +285,7 @@ export class MindDocument {
 
   navigate(direction: Direction) {
     this.finishEdit();
+    this.range.clear();
     const at = locate(this.root, this.selected)!;
     let next: number | undefined;
     if (direction === "left") {
@@ -274,13 +325,26 @@ export class MindDocument {
   }
 
   /** Records the current state as an undo step. Call before mutating. */
+  /** Adds top-level nodes as a new list at the end of the file. */
+  private appendMap(nodes: MindNode[]) {
+    const { texts, eol } = this.frame;
+    // A blank line keeps the new list apart from whatever comes before it.
+    const before = `${texts.at(-1)!.replace(/\n+$/, "")}\n`;
+    const separator = before === "\n" ? before : `${before}\n`;
+    this.frame = { texts: [...texts.slice(0, -1), separator, ""], eol };
+    for (const node of nodes) node.list = this.frame.texts.length - 2;
+    this.root.children.push(...nodes);
+  }
+
   private checkpoint() {
+    this.range.clear();
     this.past.push(this.snapshot());
     if (this.past.length > HISTORY_LIMIT) this.past.shift();
     this.future = [];
   }
 
   private edit(id: number) {
+    this.range.clear();
     this.selected = this.editing = id;
     this.unfoldAbove(id);
     this.textAtEditStart = this.node(id).text;
@@ -306,6 +370,7 @@ export class MindDocument {
 
   private travel(from: Snapshot[], to: Snapshot[]) {
     this.finishEdit();
+    this.range.clear();
     const target = from.pop();
     if (!target) return;
     to.push(this.snapshot());
@@ -314,4 +379,8 @@ export class MindDocument {
     this.selected = target.selected;
     this.unfoldAbove(this.selected);
   }
+}
+
+function flatten(node: MindNode): number[] {
+  return [node.id, ...node.children.flatMap(flatten)];
 }

@@ -30,13 +30,16 @@ Use `Ctrl` instead of `⌘` on Windows and Linux.
 | `Backspace`         | Delete the selected node and its children |
 | `⌘` `Z` / `⇧` `⌘` `Z` | Undo / redo                             |
 | `⌘` `.`             | Hide or show children (not saved to file) |
-| `⌘` `C` / `X` / `V` | Copy, cut or paste nodes as Markdown      |
+| `⌘` `C` / `X`       | Copy or cut nodes as Markdown             |
+| `⌘` `V`             | Paste as a new map (into a node if typing)|
 | `⌘` `O` / `⌘` `S`   | Open / save                               |
 | `⌘` `+` / `-` / `0` | Zoom in / out / reset                     |
 
 Click or tap a node to get buttons for adding a child or, below the top level, a
 sibling.
 Right-click the canvas to start another map in the same file.
+Hold `Shift` and drag to select a range. Right-click to copy the range, a branch
+or everything as Markdown or PNG.
 Drag the background or scroll to pan. Pinch, or scroll while holding `⌘`, to zoom.
 
 ## Files

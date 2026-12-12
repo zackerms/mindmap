@@ -4,14 +4,14 @@ export interface MenuItem {
 }
 
 /** Replaces the browser's context menu over an element, except on text being edited. */
-export function attachContextMenu(target: HTMLElement, items: MenuItem[]) {
+export function attachContextMenu(target: HTMLElement, itemsFor: (on: HTMLElement) => MenuItem[]) {
   const menu = document.createElement("div");
   menu.className = "menu";
   menu.setAttribute("role", "menu");
 
   const close = () => menu.remove();
 
-  for (const { label, run } of items) {
+  const createItem = ({ label, run }: MenuItem) => {
     const item = document.createElement("button");
     item.type = "button";
     item.setAttribute("role", "menuitem");
@@ -21,12 +21,13 @@ export function attachContextMenu(target: HTMLElement, items: MenuItem[]) {
       close();
       run();
     });
-    menu.append(item);
-  }
+    return item;
+  };
 
   target.addEventListener("contextmenu", (event) => {
     if ((event.target as HTMLElement).closest(".editing")) return;
     event.preventDefault();
+    menu.replaceChildren(...itemsFor(event.target as HTMLElement).map(createItem));
     document.body.append(menu);
     // Kept inside the window when opened near its edge.
     menu.style.left = `${Math.min(event.clientX, window.innerWidth - menu.offsetWidth - 4)}px`;

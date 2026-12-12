@@ -7,6 +7,17 @@ const GRID = 24;
 const MIN_SCALE = 0.1;
 const MAX_SCALE = 4;
 
+/** A line from the right of one node to the left of another. */
+export function edgePath(from: Box, to: Box): string {
+  const x1 = from.x + from.width;
+  const y1 = from.y + from.height / 2;
+  const y2 = to.y + to.height / 2;
+  // Run straight to the column gap so that all curves of a column line up.
+  const bend = to.x - GAP_X;
+  const mid = to.x - GAP_X / 2;
+  return `M${x1} ${y1}H${bend}C${mid} ${y1} ${mid} ${y2} ${to.x} ${y2}`;
+}
+
 // The filled box is the selected node; the outlined one shows where the new node goes.
 const ICONS = {
   child:
@@ -90,11 +101,21 @@ export class View {
     this.addChild.hidden = this.addSibling.hidden = this.fold.hidden = true;
   }
 
+  get edgeColor(): string {
+    return getComputedStyle(this.edges).stroke;
+  }
+
   element(id: number): HTMLElement | undefined {
     return this.elements.get(id);
   }
 
-  render(root: MindNode, selected: number, editing: number | null, collapsed: Set<number>) {
+  render(
+    root: MindNode,
+    selected: number,
+    editing: number | null,
+    collapsed: Set<number>,
+    range: Set<number>,
+  ) {
     const childrenOf = (node: MindNode) => (collapsed.has(node.id) ? [] : node.children);
     const seen = new Set<number>();
     const sync = (node: MindNode) => {
@@ -112,7 +133,7 @@ export class View {
       if (node.id !== editing && el.textContent !== node.text) el.textContent = node.text;
       el.contentEditable = node.id === editing ? "plaintext-only" : "false";
       el.classList.toggle("empty", node.text === "");
-      el.classList.toggle("selected", node.id === selected);
+      el.classList.toggle("selected", range.size > 0 ? range.has(node.id) : node.id === selected);
       el.classList.toggle("editing", node.id === editing);
       childrenOf(node).forEach(sync);
     };
@@ -169,14 +190,8 @@ export class View {
       const from = this.boxes.get(node.id)!;
       for (const child of childrenOf(node)) {
         const to = this.boxes.get(child.id)!;
-        const x1 = from.x + from.width;
-        const y1 = from.y + from.height / 2;
-        const y2 = to.y + to.height / 2;
-        // Run straight to the column gap so that all curves of a column line up.
-        const bend = to.x - GAP_X;
-        const mid = to.x - GAP_X / 2;
         const path = document.createElementNS(SVG, "path");
-        path.setAttribute("d", `M${x1} ${y1}H${bend}C${mid} ${y1} ${mid} ${y2} ${to.x} ${y2}`);
+        path.setAttribute("d", edgePath(from, to));
         paths.push(path);
         draw(child);
       }

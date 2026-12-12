@@ -37,6 +37,7 @@ export interface Binding {
 
 const editing: Condition = ({ doc }) => doc.editing !== null;
 const selecting: Condition = ({ doc }) => doc.editing === null;
+const hasRange: Condition = ({ doc }) => doc.range.size > 0;
 const onBlankNode: Condition = ({ doc }) => doc.editingNode?.text.trim() === "";
 const onEmptyLeaf: Condition = ({ doc }) =>
   doc.editingNode?.text === "" && doc.editingNode.children.length === 0;
@@ -71,6 +72,7 @@ export const keymap: readonly Binding[] = [
   { key: "Space", command: commands.startEditing, when: selecting },
   { key: "F2", command: commands.startEditing, when: selecting },
   { key: "Escape", command: commands.finishEditing, when: editing },
+  { key: "Escape", command: commands.clearRange, when: hasRange },
   { key: "Backspace", command: commands.finishEditing, when: onEmptyLeaf },
   { key: "Backspace", command: commands.deleteNode, when: selecting },
   { key: "Delete", command: commands.deleteNode, when: selecting },

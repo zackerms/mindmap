@@ -40,6 +40,11 @@ export class Editor {
     this.change(commands.addMap);
   }
 
+  selectRange(ids: number[]) {
+    this.pointing = false;
+    this.change((doc) => doc.setRange(ids));
+  }
+
   finishEdit() {
     if (this.doc.editing !== null) this.change((doc) => doc.finishEdit());
   }
@@ -50,12 +55,12 @@ export class Editor {
   }
 
   private render() {
-    const { root, selected, editing, collapsed } = this.doc;
+    const { root, selected, editing, collapsed, range } = this.doc;
     if (this.focused !== null && this.focused !== editing) {
       this.view.element(this.focused)?.blur();
     }
 
-    this.view.render(root, selected, editing, collapsed);
+    this.view.render(root, selected, editing, collapsed, range);
     // A blank node is discarded when left, so there is nothing to add to yet.
     const node = this.doc.node(selected);
     if (this.pointing && node.text.trim()) this.view.showActions(selected, node.children.length > 0);
@@ -63,7 +68,8 @@ export class Editor {
 
     if (editing !== null) this.focus(editing, editing !== this.focused);
     this.focused = editing;
-    this.reveal();
+    // Panning while a range is being dragged would move nodes under the pointer.
+    if (range.size === 0) this.reveal();
     this.onChange();
   }
 
@@ -151,10 +157,22 @@ export class Editor {
       // Keeps focus on the node; the click that follows does the work.
       if (button(event.target)) return event.preventDefault();
       const id = nodeId(event.target);
+      // The menu button must not undo a range it is about to act on.
+      const secondary = event.button !== 0 || event.ctrlKey;
+      if (secondary && id !== undefined && this.doc.range.has(id)) return;
+      // Shift starts a range, which is reported separately.
+      if (event.shiftKey && id !== this.doc.editing) {
+        event.preventDefault();
+        return this.finishEdit();
+      }
       this.pointing = id !== undefined;
       if (id !== undefined && id === this.doc.editing) return this.render();
       event.preventDefault();
-      this.change((doc) => (id === undefined ? doc.finishEdit() : doc.select(id)));
+      this.change((doc) => {
+        if (id !== undefined) return doc.select(id);
+        doc.finishEdit();
+        if (!secondary) doc.clearRange();
+      });
     });
 
     canvas.addEventListener("click", (event) => {
@@ -172,10 +190,12 @@ export class Editor {
   }
 
   private listenToClipboard() {
-    // While text is being edited the browser's own clipboard behaviour applies.
+    // While text is being edited the browser's own clipboard behaviour applies,
+    // except that copying with no text selected copies the node.
     for (const type of ["copy", "cut"] as const) {
       document.addEventListener(type, (event) => {
-        if (this.doc.editing !== null) return;
+        const textSelected = !window.getSelection()!.isCollapsed;
+        if (this.doc.editing !== null && (type === "cut" || textSelected)) return;
         event.preventDefault();
         let text = "";
         if (type === "cut") this.change((doc) => (text = doc.cut()));

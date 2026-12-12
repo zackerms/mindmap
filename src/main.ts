@@ -3,7 +3,9 @@ import { Session } from "./files";
 import { messages, pickLocale } from "./i18n";
 import { MindDocument } from "./model/document";
 import { attachGestures } from "./view/gestures";
+import { attachMarquee } from "./view/marquee";
 import { attachContextMenu } from "./view/menu";
+import { renderPng } from "./view/png";
 import "./view/style.css";
 import { createToolbar } from "./view/toolbar";
 import { View } from "./view/view";
@@ -62,7 +64,35 @@ const editor = new Editor(
   () => notify(t.copied),
 );
 
-attachContextMenu(canvas, [{ label: t.newMap, run: () => editor.addMap() }]);
+attachMarquee(view, (ids) => editor.selectRange(ids));
+
+attachContextMenu(canvas, (target) => {
+  const { doc } = editor;
+  const scope = doc.range.size > 0 ? "range" : target.closest(".node") ? "node" : "all";
+  const items = [{ label: t.newMap, run: () => editor.addMap() }];
+  if (doc.isBlank) return items;
+  return [
+    ...items,
+    {
+      label: t.copy,
+      run: () =>
+        run(async () => {
+          await navigator.clipboard.writeText(doc.copy(scope));
+          notify(t.copied);
+        }),
+    },
+    {
+      label: t.copyImage,
+      run: () =>
+        run(async () => {
+          // The image is handed over as a promise so Safari keeps the permission.
+          const png = renderPng(view, doc.pick(scope));
+          await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
+          notify(t.copiedImage);
+        }),
+    },
+  ];
+});
 
 window.addEventListener("keydown", (event) => {
   if (!(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey) return;

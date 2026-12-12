@@ -107,6 +107,34 @@ describe("MindDocument", () => {
     expect(doc.toMarkdown()).toBe("- a\n");
   });
 
+  it("copies a range, keeping its shape, and deletes it in one step", () => {
+    const doc = open("- a\n  - b\n    - c\n  - d\n");
+    const a = doc.root.children[0];
+    const [b, d] = a.children;
+    doc.setRange([a.id, b.children[0].id, d.id]);
+    expect(doc.copy()).toBe("- a\n  - c\n  - d\n");
+    expect(doc.copy("all")).toBe("- a\n  - b\n    - c\n  - d\n");
+
+    doc.setRange([b.id, d.id]);
+    expect(doc.cut()).toBe("- b\n  - c\n- d\n");
+    expect(doc.toMarkdown()).toBe("- a\n");
+    doc.undo();
+    expect(doc.toMarkdown()).toBe("- a\n  - b\n    - c\n  - d\n");
+    expect(doc.range.size).toBe(0);
+  });
+
+  it("pastes a list as its own map, or in place of a blank node", () => {
+    const doc = open("- a\n");
+    doc.paste(parse(doc.copy()));
+    expect(doc.toMarkdown()).toBe("- a\n\n- a\n");
+
+    doc.addChild();
+    doc.paste(parse("- x\n- y\n"));
+    expect(doc.toMarkdown()).toBe("- a\n\n- a\n  - x\n  - y\n");
+    doc.undo();
+    expect(doc.toMarkdown()).toBe("- a\n\n- a\n");
+  });
+
   it("fills a blank document with a pasted list", () => {
     const doc = new MindDocument();
     doc.paste(parse("- x\n- y\n"));

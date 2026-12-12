@@ -11,6 +11,8 @@ const en = {
   fold: "Hide children",
   unfold: "Show hidden nodes",
   copied: "Copied as Markdown",
+  copyImage: "Copy PNG",
+  copiedImage: "Copied as PNG",
   saved: "Saved",
   reloaded: "Reloaded changes from disk",
   confirmDiscard: "You have unsaved changes. Repeat to discard them.",
@@ -18,7 +20,7 @@ const en = {
   changedOnDisk: "The file changed on disk and you have unsaved changes.",
   notOnlyList: "Saving would break this file's layout, so it will not be overwritten. Saving creates a new file.",
   failed: "Could not access the file",
-  hint: "Enter sibling · Shift+Enter new line · Tab child · Shift+Tab outdent · Space edit · ⌥↑↓ reorder · ⌘. fold · ⌘Z undo",
+  hint: "Enter sibling · Shift+Enter new line · Tab child · Shift+Tab outdent · Space edit · Shift+drag select · ⌥↑↓ reorder · ⌘. fold · ⌘Z undo",
 };
 
 export type Messages = typeof en;
@@ -36,6 +38,8 @@ const ja: Messages = {
   fold: "子ノードを隠す",
   unfold: "隠したノードを表示",
   copied: "Markdown をコピーしました",
+  copyImage: "PNG をコピー",
+  copiedImage: "PNG をコピーしました",
   saved: "保存しました",
   reloaded: "ファイルの変更を読み込みました",
   confirmDiscard: "未保存の変更があります。破棄するにはもう一度操作してください。",
@@ -43,7 +47,7 @@ const ja: Messages = {
   changedOnDisk: "ファイルが外部で変更されましたが、未保存の変更があります。",
   notOnlyList: "このファイルは書き戻すと構造が崩れるため上書きしません。保存すると別ファイルになります。",
   failed: "ファイルにアクセスできませんでした",
-  hint: "Enter 同じ階層 · Shift+Enter 改行 · Tab 子 · Shift+Tab 一つ上へ · Space 編集 · ⌥↑↓ 並べ替え · ⌘. 折りたたみ · ⌘Z 元に戻す",
+  hint: "Enter 同じ階層 · Shift+Enter 改行 · Tab 子 · Shift+Tab 一つ上へ · Space 編集 · Shift+ドラッグ 範囲選択 · ⌥↑↓ 並べ替え · ⌘. 折りたたみ · ⌘Z 元に戻す",
 };
 
 const dictionaries = { en, ja };
