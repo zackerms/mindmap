@@ -22,7 +22,7 @@ export function createToolbar(t: Messages, actions: ToolbarActions) {
   toast.setAttribute("role", "status");
 
   const apple = /Mac|iPhone|iPad/.test(navigator.platform);
-  const hint = apple ? t.hint : t.hint.replace("⌘", "Ctrl+").replace("⌥", "Alt+");
+  const hint = apple ? t.hint : t.hint.replaceAll("⌘", "Ctrl+").replace("⌥", "Alt+");
 
   for (const name of ["newFile", "open", "save", "copy"] as const) {
     const button = element("button", "", t[name]);

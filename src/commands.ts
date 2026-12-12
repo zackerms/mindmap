@@ -21,6 +21,7 @@ export const commands = {
   startEditing: (doc) => doc.startEdit(doc.selected),
   finishEditing: (doc) => doc.finishEdit(),
   deleteNode: (doc) => doc.delete(),
+  toggleFold: (doc) => doc.toggleFold(),
   undo: (doc) => doc.undo(),
   redo: (doc) => doc.redo(),
 } satisfies Record<string, Command>;

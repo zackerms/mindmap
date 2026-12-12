@@ -13,7 +13,8 @@ type Key =
   | "ArrowDown"
   | "ArrowLeft"
   | "ArrowRight"
-  | "Z";
+  | "Z"
+  | ".";
 
 /** A key with its modifiers. `Mod` is ⌘ on Apple devices and Ctrl elsewhere. */
 export type Shortcut = Key | `${"Mod" | "Alt" | "Shift" | "Mod+Shift"}+${Key}`;
@@ -73,6 +74,8 @@ export const keymap: readonly Binding[] = [
   { key: "Backspace", command: commands.finishEditing, when: onEmptyLeaf },
   { key: "Backspace", command: commands.deleteNode, when: selecting },
   { key: "Delete", command: commands.deleteNode, when: selecting },
+
+  { key: "Mod+.", command: commands.toggleFold },
 
   { key: "Mod+Z", command: commands.undo, when: nothingTyped },
   { key: "Mod+Shift+Z", command: commands.redo, when: nothingTyped },

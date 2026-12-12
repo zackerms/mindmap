@@ -28,6 +28,8 @@ export class MindDocument {
   root!: MindNode;
   selected!: number;
   editing: number | null = null;
+  /** Nodes whose children are hidden. A matter of viewing, so never saved. */
+  readonly collapsed = new Set<number>();
   private past: Snapshot[] = [];
   private future: Snapshot[] = [];
   private textAtEditStart = "";
@@ -41,6 +43,7 @@ export class MindDocument {
     this.root = root;
     this.selected = root.children[0].id;
     this.editing = null;
+    this.collapsed.clear();
     this.past = [];
     this.future = [];
   }
@@ -61,6 +64,11 @@ export class MindDocument {
     return this.toMarkdown() === "-\n";
   }
 
+  /** The children currently on screen. */
+  visibleChildren(node: MindNode): MindNode[] {
+    return this.collapsed.has(node.id) ? [] : node.children;
+  }
+
   /** True once the text differs from when editing began. */
   get hasTyped(): boolean {
     return this.editing !== null && this.node(this.editing).text !== this.textAtEditStart;
@@ -72,7 +80,17 @@ export class MindDocument {
 
   select(id: number) {
     this.finishEdit();
-    if (this.has(id)) this.selected = id;
+    if (!this.has(id)) return;
+    this.selected = id;
+    this.unfoldAbove(id);
+  }
+
+  /** Hides or shows the children of a node, the selected one by default. */
+  toggleFold(id = this.selected) {
+    if (this.editing !== id) this.finishEdit();
+    if (!this.has(id) || this.node(id).children.length === 0) return;
+    if (!this.collapsed.delete(id)) this.collapsed.add(id);
+    this.selected = id;
   }
 
   startEdit(id: number) {
@@ -155,18 +173,30 @@ export class MindDocument {
     if (this.isBlank) this.root.children = nodes;
     else this.node(this.selected).children.push(...nodes);
     this.selected = nodes[0].id;
+    this.unfoldAbove(this.selected);
   }
 
   /** Swaps in new content as an undoable step, keeping the selection in place. */
   replace(root: MindNode) {
     this.finishEdit();
     this.checkpoint();
+    // New content means new ids, so folds are matched by position and text.
+    const folds = [...this.collapsed]
+      .filter((id) => this.has(id))
+      .map((id) => ({ path: this.path(id), text: this.node(id).text }));
     let node = root;
     for (const index of this.path(this.selected)) {
       node = node.children[Math.min(index, node.children.length - 1)] ?? node;
     }
     this.root = root;
     this.selected = node === root ? root.children[0].id : node.id;
+    this.collapsed.clear();
+    for (const { path, text } of folds) {
+      let match: MindNode | undefined = root;
+      for (const index of path) match = match?.children[index];
+      if (match?.text === text) this.collapsed.add(match.id);
+    }
+    this.unfoldAbove(this.selected);
   }
 
   undo() {
@@ -184,6 +214,7 @@ export class MindDocument {
     if (direction === "left") {
       next = at.parent === this.root ? undefined : at.parent.id;
     } else if (direction === "right") {
+      this.collapsed.delete(at.node.id);
       next = at.node.children[Math.floor((at.node.children.length - 1) / 2)]?.id;
     } else {
       // Up and down walk the whole column, crossing into cousins.
@@ -196,12 +227,20 @@ export class MindDocument {
   /** Ids of all nodes at a depth, in the order they appear from top to bottom. */
   private column(depth: number, nodes = this.root.children): number[] {
     if (depth === 0) return nodes.map((node) => node.id);
-    return nodes.flatMap((node) => this.column(depth - 1, node.children));
+    return nodes.flatMap((node) => this.column(depth - 1, this.visibleChildren(node)));
   }
 
   private path(id: number): number[] {
     const at = locate(this.root, id)!;
     return at.parent === this.root ? [at.index] : [...this.path(at.parent.id), at.index];
+  }
+
+  /** Opens whatever hides the node, as the selection must stay on screen. */
+  private unfoldAbove(id: number) {
+    const { parent } = locate(this.root, id)!;
+    if (parent === this.root) return;
+    this.collapsed.delete(parent.id);
+    this.unfoldAbove(parent.id);
   }
 
   private snapshot(): Snapshot {
@@ -217,6 +256,7 @@ export class MindDocument {
 
   private edit(id: number) {
     this.selected = this.editing = id;
+    this.unfoldAbove(id);
     this.textAtEditStart = this.node(id).text;
   }
 
@@ -229,12 +269,13 @@ export class MindDocument {
 
   private restructure(change: () => boolean) {
     // While editing, the step belongs to the edit session already recorded.
-    if (this.editing !== null) {
+    if (this.editing === null) {
+      this.checkpoint();
+      if (!change()) this.past.pop();
+    } else {
       change();
-      return;
     }
-    this.checkpoint();
-    if (!change()) this.past.pop();
+    this.unfoldAbove(this.selected);
   }
 
   private travel(from: Snapshot[], to: Snapshot[]) {
@@ -244,5 +285,6 @@ export class MindDocument {
     to.push(this.snapshot());
     this.root = target.root;
     this.selected = target.selected;
+    this.unfoldAbove(this.selected);
   }
 }

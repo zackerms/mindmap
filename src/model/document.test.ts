@@ -53,6 +53,31 @@ describe("MindDocument", () => {
     expect(doc.node(doc.selected).text).toBe("");
   });
 
+  it("folds children away without touching the Markdown", () => {
+    const text = "- a\n  - b\n    - c\n  - d\n";
+    const doc = open(text);
+    const [b, d] = doc.root.children[0].children;
+    doc.select(b.children[0].id);
+    doc.toggleFold(b.id);
+    expect(doc.selected).toBe(b.id);
+    expect(doc.visibleChildren(b)).toEqual([]);
+    expect(doc.toMarkdown()).toBe(text);
+
+    doc.navigate("down");
+    expect(doc.selected).toBe(d.id);
+    doc.navigate("up");
+    doc.descend();
+    expect(doc.selected).toBe(b.children[0].id);
+    expect(doc.visibleChildren(b)).toHaveLength(1);
+  });
+
+  it("keeps folds when the content is replaced from outside", () => {
+    const doc = open("- a\n  - b\n    - c\n");
+    doc.toggleFold(doc.root.children[0].children[0].id);
+    doc.replace(createDoc(parse("- a\n  - b\n    - c2\n").nodes));
+    expect(doc.visibleChildren(doc.root.children[0].children[0])).toEqual([]);
+  });
+
   it("fills a blank document with a pasted list", () => {
     const doc = new MindDocument();
     doc.paste(parse("- x\n- y\n").nodes);

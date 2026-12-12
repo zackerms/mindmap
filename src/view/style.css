@@ -43,7 +43,8 @@ body {
 .world,
 .edges,
 .node,
-.add {
+.add,
+.badge {
   position: absolute;
   top: 0;
   left: 0;
@@ -203,4 +204,22 @@ body {
 
 .add[hidden] {
   display: none;
+}
+
+.badge {
+  min-width: 20px;
+  height: 20px;
+  margin-top: -10px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--line);
+  color: var(--text);
+  font: 11px/20px system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.badge:hover {
+  background: var(--accent);
+  color: var(--surface);
 }

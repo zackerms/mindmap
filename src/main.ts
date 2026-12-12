@@ -15,7 +15,12 @@ const canvas = document.createElement("main");
 canvas.className = "canvas";
 document.body.append(canvas);
 
-const view = new View(canvas, t.placeholder, { child: t.addChild, sibling: t.addSibling });
+const view = new View(canvas, t.placeholder, {
+  child: t.addChild,
+  sibling: t.addSibling,
+  fold: t.fold,
+  unfold: t.unfold,
+});
 attachGestures(view);
 
 function run(action: () => Promise<unknown>) {

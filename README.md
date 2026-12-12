@@ -29,6 +29,7 @@ Use `Ctrl` instead of `⌘` on Windows and Linux.
 | `⌥` `↑` / `↓`       | Reorder                                   |
 | `Backspace`         | Delete the selected node and its children |
 | `⌘` `Z` / `⇧` `⌘` `Z` | Undo / redo                             |
+| `⌘` `.`             | Hide or show children (not saved to file) |
 | `⌘` `C` / `X` / `V` | Copy, cut or paste nodes as Markdown      |
 | `⌘` `O` / `⌘` `S`   | Open / save                               |
 | `⌘` `+` / `-` / `0` | Zoom in / out / reset                     |

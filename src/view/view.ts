@@ -15,11 +15,14 @@ const ICONS = {
   sibling:
     '<rect class="solid" x="5" y="1" width="14" height="6" rx="1"/>' +
     '<rect x="5" y="11" width="14" height="12" rx="2"/><path d="M12 14v6M9 17h6"/>',
+  fold: '<path d="M12 6l-6 6 6 6M19 6l-6 6 6 6"/>',
 };
 
-export interface AddLabels {
+export interface Labels {
   child: string;
   sibling: string;
+  fold: string;
+  unfold: string;
 }
 
 /** Draws the tree on a pannable canvas, reusing one element per node. */
@@ -31,54 +34,68 @@ export class View {
   private elements = new Map<number, HTMLElement>();
   private addChild: HTMLButtonElement;
   private addSibling: HTMLButtonElement;
+  private fold: HTMLButtonElement;
+  /** The count shown on each folded node, which opens it again. */
+  private badges = new Map<number, HTMLButtonElement>();
   private x = 0;
   private y = 0;
 
   constructor(
     readonly canvas: HTMLElement,
     private placeholder: string,
-    labels: AddLabels,
+    private labels: Labels,
   ) {
     this.world.className = "world";
     this.edges.classList.add("edges");
     this.world.append(this.edges);
     canvas.append(this.world);
-    this.addChild = this.createAddButton("child", labels.child);
-    this.addSibling = this.createAddButton("sibling", labels.sibling);
+    this.addChild = this.createButton("add", labels.child, ICONS.child);
+    this.addChild.dataset.add = "child";
+    this.addSibling = this.createButton("add", labels.sibling, ICONS.sibling);
+    this.addSibling.dataset.add = "sibling";
+    this.fold = this.createButton("add", labels.fold, ICONS.fold);
     this.hideActions();
   }
 
-  private createAddButton(kind: keyof AddLabels, label: string) {
+  private createButton(className: string, label: string, icon = "") {
     const button = document.createElement("button");
     button.type = "button";
-    button.className = "add";
-    button.dataset.add = kind;
+    button.className = className;
     button.title = label;
     button.setAttribute("aria-label", label);
-    button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[kind]}</svg>`;
+    if (icon) button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg>`;
     button.tabIndex = -1;
     this.world.append(button);
     return button;
   }
 
-  /** Places the add buttons to the right of and below a node. Roots get no sibling button. */
-  showActions(id: number) {
+  /**
+   * Places the add buttons to the right of and below a node, and the fold button
+   * above it. Roots get no sibling button.
+   */
+  showActions(id: number, foldable: boolean) {
     const { x, y, width, height, depth } = this.boxes.get(id)!;
-    this.addChild.style.transform = `translate(${x + width + 18}px, ${y + height / 2}px)`;
+    // Moves past the count of a folded node, which sits in the same place.
+    const right = x + width + (this.badges.has(id) ? 42 : 18);
+    this.addChild.style.transform = `translate(${right}px, ${y + height / 2}px)`;
     this.addSibling.style.transform = `translate(${x + width / 2}px, ${y + height + 8}px)`;
+    this.fold.style.transform = `translate(${x + width / 2}px, ${y - 8}px)`;
+    this.fold.dataset.fold = String(id);
     this.addChild.hidden = false;
     this.addSibling.hidden = depth === 0;
+    this.fold.hidden = !foldable || this.badges.has(id);
   }
 
   hideActions() {
-    this.addChild.hidden = this.addSibling.hidden = true;
+    this.addChild.hidden = this.addSibling.hidden = this.fold.hidden = true;
   }
 
   element(id: number): HTMLElement | undefined {
     return this.elements.get(id);
   }
 
-  render(root: MindNode, selected: number, editing: number | null) {
+  render(root: MindNode, selected: number, editing: number | null, collapsed: Set<number>) {
+    const childrenOf = (node: MindNode) => (collapsed.has(node.id) ? [] : node.children);
     const seen = new Set<number>();
     const sync = (node: MindNode) => {
       seen.add(node.id);
@@ -97,7 +114,7 @@ export class View {
       el.classList.toggle("empty", node.text === "");
       el.classList.toggle("selected", node.id === selected);
       el.classList.toggle("editing", node.id === editing);
-      node.children.forEach(sync);
+      childrenOf(node).forEach(sync);
     };
     root.children.forEach(sync);
 
@@ -107,21 +124,50 @@ export class View {
       this.elements.delete(id);
     }
 
-    this.boxes = layout(root, (node) => {
+    const size = (node: MindNode) => {
       const el = this.elements.get(node.id)!;
       return { width: el.offsetWidth, height: el.offsetHeight };
-    });
+    };
+    this.boxes = layout(root, size, childrenOf);
     for (const [id, box] of this.boxes) {
       this.elements.get(id)!.style.transform = `translate(${box.x}px, ${box.y}px)`;
     }
-    this.drawEdges(root);
+    this.drawEdges(root, childrenOf);
+    this.drawBadges(root, collapsed);
   }
 
-  private drawEdges(root: MindNode) {
+  private drawBadges(root: MindNode, collapsed: Set<number>) {
+    const count = (node: MindNode): number =>
+      node.children.reduce((sum, child) => sum + 1 + count(child), 0);
+    const seen = new Set<number>();
+    const draw = (node: MindNode) => {
+      if (!collapsed.has(node.id)) return node.children.forEach(draw);
+      if (node.children.length === 0) return;
+      seen.add(node.id);
+      let badge = this.badges.get(node.id);
+      if (!badge) {
+        badge = this.createButton("badge", this.labels.unfold);
+        badge.dataset.fold = String(node.id);
+        this.badges.set(node.id, badge);
+      }
+      badge.textContent = String(count(node));
+      const { x, y, width, height } = this.boxes.get(node.id)!;
+      badge.style.transform = `translate(${x + width + 4}px, ${y + height / 2}px)`;
+    };
+    root.children.forEach(draw);
+
+    for (const [id, badge] of this.badges) {
+      if (seen.has(id)) continue;
+      badge.remove();
+      this.badges.delete(id);
+    }
+  }
+
+  private drawEdges(root: MindNode, childrenOf: (node: MindNode) => MindNode[]) {
     const paths: SVGPathElement[] = [];
     const draw = (node: MindNode) => {
       const from = this.boxes.get(node.id)!;
-      for (const child of node.children) {
+      for (const child of childrenOf(node)) {
         const to = this.boxes.get(child.id)!;
         const x1 = from.x + from.width;
         const y1 = from.y + from.height / 2;

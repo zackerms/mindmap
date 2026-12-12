@@ -46,14 +46,15 @@ export class Editor {
   }
 
   private render() {
-    const { root, selected, editing } = this.doc;
+    const { root, selected, editing, collapsed } = this.doc;
     if (this.focused !== null && this.focused !== editing) {
       this.view.element(this.focused)?.blur();
     }
 
-    this.view.render(root, selected, editing);
+    this.view.render(root, selected, editing, collapsed);
     // A blank node is discarded when left, so there is nothing to add to yet.
-    if (this.pointing && this.doc.node(selected).text.trim()) this.view.showActions(selected);
+    const node = this.doc.node(selected);
+    if (this.pointing && node.text.trim()) this.view.showActions(selected, node.children.length > 0);
     else this.view.hideActions();
 
     if (editing !== null) this.focus(editing, editing !== this.focused);
@@ -139,12 +140,12 @@ export class Editor {
 
   private listenToPointer() {
     const { canvas } = this.view;
-    const addButton = (target: EventTarget | null) =>
-      (target as HTMLElement).closest<HTMLElement>("[data-add]")?.dataset.add;
+    const button = (target: EventTarget | null) =>
+      (target as HTMLElement).closest<HTMLElement>("[data-add], [data-fold]")?.dataset;
 
     canvas.addEventListener("pointerdown", (event) => {
-      // Keeps focus on the node; the click that follows does the adding.
-      if (addButton(event.target)) return event.preventDefault();
+      // Keeps focus on the node; the click that follows does the work.
+      if (button(event.target)) return event.preventDefault();
       const id = nodeId(event.target);
       this.pointing = id !== undefined;
       if (id !== undefined && id === this.doc.editing) return this.render();
@@ -153,8 +154,11 @@ export class Editor {
     });
 
     canvas.addEventListener("click", (event) => {
-      const kind = addButton(event.target);
-      if (kind) this.change(kind === "child" ? commands.addChild : commands.addSibling);
+      const data = button(event.target);
+      if (!data) return;
+      this.pointing = true;
+      if (data.fold) this.change((doc) => doc.toggleFold(Number(data.fold)));
+      else this.change(data.add === "child" ? commands.addChild : commands.addSibling);
     });
 
     canvas.addEventListener("dblclick", (event) => {
