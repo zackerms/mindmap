@@ -83,7 +83,7 @@ body {
 
 .node.empty {
   min-width: 140px;
-  /* Its own, as the drop line takes over the pseudo-element that gives a line. */
+  /* Its own, as the drop line takes over the pseudo-element that gives one. */
   min-height: calc(1lh + 10px);
 }
 
@@ -276,21 +276,24 @@ body {
   cursor: grabbing;
 }
 
-.node.drop-target {
-  outline: 2px dashed var(--accent);
-  outline-offset: 1px;
-}
-
-/* A line in the gap above or below, where the dragged node will go. */
+/*
+ * A line in the gap where the dragged node will go: above or below for a
+ * sibling, at the right end, where children grow, for a child.
+ */
 .node.drop-before::after,
+.node.drop-child::after,
 .node.drop-after::after {
   content: "";
   position: absolute;
+  border-radius: 1px;
+  background: var(--accent);
+}
+
+.node.drop-before::after,
+.node.drop-after::after {
   right: 0;
   left: 0;
   height: 2px;
-  border-radius: 1px;
-  background: var(--accent);
 }
 
 .node.drop-before::after {
@@ -299,6 +302,13 @@ body {
 
 .node.drop-after::after {
   top: calc(100% + 6px);
+}
+
+.node.drop-child::after {
+  top: 0;
+  bottom: 0;
+  left: calc(100% + 6px);
+  width: 2px;
 }
 
 .ghost {

@@ -20,7 +20,7 @@ const EDGE = 0.25;
 
 const CLASSES: Record<Place, string> = {
   before: "drop-before",
-  child: "drop-target",
+  child: "drop-child",
   after: "drop-after",
 };
 
@@ -82,7 +82,8 @@ export function attachDrag(view: View, { canDrop, drop }: DragHandlers) {
       ghost.textContent = view.element(press.id)!.textContent!.split("\n")[0];
       document.body.append(ghost);
     }
-    ghost.style.transform = `translate(${event.clientX + 12}px, ${event.clientY + 8}px)`;
+    // Far enough below the pointer to leave the drop line in sight.
+    ghost.style.transform = `translate(${event.clientX + 12}px, ${event.clientY + 18}px)`;
     aim(aimAt(press.id, event.clientX, event.clientY));
   });
 
