@@ -12,7 +12,7 @@ interface GestureEvent extends MouseEvent {
 
 const MAX_WHEEL_STEP = 25;
 
-/** Pans and zooms the canvas with a mouse, trackpad or touch screen. */
+/** Pans and zooms the canvas with a mouse, trackpad, touch screen or zoom keys. */
 export function attachGestures(view: View) {
   const { canvas } = view;
   const pointers = new Map<number, Point>();
@@ -60,6 +60,14 @@ export function attachGestures(view: View) {
     },
     { passive: false },
   );
+
+  window.addEventListener("keydown", (event) => {
+    if (!(event.metaKey || event.ctrlKey) || event.altKey) return;
+    const factor = { "=": 1.2, "+": 1.2, "-": 1 / 1.2, "0": 1 / view.scale }[event.key];
+    if (factor === undefined) return;
+    event.preventDefault();
+    view.zoom(factor);
+  });
 
   let pinched = 1;
   canvas.addEventListener("gesturestart", (event) => {

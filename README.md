@@ -58,6 +58,14 @@ npm test
 npm run build   # static files in dist/
 ```
 
+## Layout
+
+- `src/model/` holds the map and its rules. It does not touch the DOM or import
+  from anywhere else.
+- `src/view/` draws the map and the controls around it.
+- `src/editor.ts` turns input into model changes and redraws the view.
+- `src/files.ts` opens and saves files.
+
 ## Deployment
 
 The build is static, so any static host works. `wrangler.jsonc` is set up for

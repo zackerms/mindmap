@@ -1,6 +1,11 @@
+import type { Editor } from "./editor";
+import type { Messages } from "./i18n";
+import { parse, serialize } from "./model/markdown";
+import { createDoc } from "./model/tree";
+
 /*
- * Local file access. Browsers with the File System Access API write back to
- * the opened file; others fall back to a file input and a download.
+ * Local files. Browsers with the File System Access API write back to the
+ * opened file; others fall back to a file input and a download.
  */
 
 declare global {
@@ -12,7 +17,7 @@ declare global {
 
 const TYPES = [{ description: "Markdown", accept: { "text/markdown": [".md", ".markdown", ".txt"] } }];
 
-export interface Picked {
+interface Picked {
   file: File;
   handle?: FileSystemFileHandle;
 }
@@ -22,7 +27,7 @@ const cancelled = (error: unknown) => {
   throw error;
 };
 
-export async function pickOpen(): Promise<Picked | undefined> {
+async function pickOpen(): Promise<Picked | undefined> {
   if (window.showOpenFilePicker) {
     try {
       const [handle] = await window.showOpenFilePicker({ types: TYPES });
@@ -41,7 +46,7 @@ export async function pickOpen(): Promise<Picked | undefined> {
   });
 }
 
-export async function pickSave(suggestedName: string): Promise<FileSystemFileHandle | undefined> {
+async function pickSave(suggestedName: string): Promise<FileSystemFileHandle | undefined> {
   try {
     return await window.showSaveFilePicker!({ suggestedName, types: TYPES });
   } catch (error) {
@@ -49,16 +54,141 @@ export async function pickSave(suggestedName: string): Promise<FileSystemFileHan
   }
 }
 
-export async function write(handle: FileSystemFileHandle, text: string) {
+async function write(handle: FileSystemFileHandle, text: string) {
   const stream = await handle.createWritable();
   await stream.write(text);
   await stream.close();
 }
 
-export function download(name: string, text: string) {
+function download(name: string, text: string) {
   const link = document.createElement("a");
   link.href = URL.createObjectURL(new Blob([text], { type: "text/markdown" }));
   link.download = name;
   link.click();
   URL.revokeObjectURL(link.href);
+}
+
+const DRAFT = "mindmap.draft";
+const BLANK = "-\n";
+
+/** Ties the document in the editor to a local file and a recovery draft. */
+export class Session {
+  name = "untitled.md";
+  private handle?: FileSystemFileHandle;
+  private modified = 0;
+  private saved = BLANK;
+  private discardArmedUntil = 0;
+
+  constructor(
+    private editor: () => Editor,
+    private t: Messages,
+    private notify: (message: string) => void,
+  ) {}
+
+  private get text() {
+    return this.editor().doc.toMarkdown();
+  }
+
+  get dirty() {
+    return this.text !== this.saved;
+  }
+
+  /** The draft survives reloads. The file handle does not, so saving asks again. */
+  restore() {
+    const stored = sessionStorage.getItem(DRAFT) ?? localStorage.getItem(DRAFT);
+    const draft = stored ? (JSON.parse(stored) as { name: string; text: string; saved: string }) : null;
+    if (draft) ({ name: this.name, saved: this.saved } = draft);
+    this.editor().load(createDoc(parse(draft?.text ?? "").nodes));
+  }
+
+  keepDraft() {
+    const draft = JSON.stringify({ name: this.name, text: this.text, saved: this.saved });
+    try {
+      sessionStorage.setItem(DRAFT, draft);
+      localStorage.setItem(DRAFT, draft);
+    } catch {
+      // Storage can be full or blocked; editing must keep working.
+    }
+  }
+
+  /** Unsaved work is dropped only when the same action is repeated. */
+  private mayDiscard() {
+    if (!this.dirty || Date.now() < this.discardArmedUntil) return true;
+    this.discardArmedUntil = Date.now() + 4000;
+    this.notify(this.t.confirmDiscard);
+    return false;
+  }
+
+  blank() {
+    if (!this.mayDiscard()) return;
+    this.handle = undefined;
+    this.name = "untitled.md";
+    this.saved = BLANK;
+    this.editor().load(createDoc());
+  }
+
+  async open() {
+    this.editor().finishEdit();
+    if (!this.mayDiscard()) return;
+    const picked = await pickOpen();
+    if (!picked) return;
+    const { nodes, lossless } = parse(await picked.file.text());
+    this.name = picked.file.name;
+    this.handle = picked.handle;
+    this.modified = picked.file.lastModified;
+    const root = createDoc(nodes);
+    this.saved = serialize(root.children);
+    if (!lossless) this.detach();
+    this.editor().load(root);
+  }
+
+  /** Stops writing to a file whose other content saving would destroy. */
+  private detach() {
+    this.handle = undefined;
+    this.name = this.name.replace(/(\.\w+)?$/, ".mindmap.md");
+    this.notify(this.t.notOnlyList);
+  }
+
+  async save() {
+    const text = this.text;
+    if (this.handle) {
+      const { lastModified } = await this.handle.getFile();
+      if (lastModified !== this.modified) {
+        this.modified = lastModified;
+        return this.notify(this.t.confirmOverwrite);
+      }
+    } else if (window.showSaveFilePicker) {
+      this.handle = await pickSave(this.name);
+      if (!this.handle) return;
+      this.name = this.handle.name;
+    }
+
+    if (this.handle) {
+      await write(this.handle, text);
+      this.modified = (await this.handle.getFile()).lastModified;
+    } else {
+      download(this.name, text);
+    }
+    this.saved = text;
+    this.keepDraft();
+    this.notify(this.t.saved);
+  }
+
+  /** Picks up edits made by other programs while this window was away. */
+  async refresh() {
+    if (!this.handle) return;
+    const file = await this.handle.getFile();
+    if (file.lastModified === this.modified) return;
+    if (this.dirty) return this.notify(this.t.changedOnDisk);
+
+    const { nodes, lossless } = parse(await file.text());
+    this.modified = file.lastModified;
+    const root = createDoc(nodes);
+    const text = serialize(root.children);
+    if (text === this.saved) return;
+    this.saved = text;
+    if (!lossless) this.detach();
+    else this.notify(this.t.reloaded);
+    this.editor().replace(root);
+  }
 }
