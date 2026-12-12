@@ -1,0 +1,90 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#fdfdfc, #121212);
+  --surface: light-dark(#fff, #1e1e20);
+  --text: light-dark(#1b1b1f, #e3e3e8);
+  --muted: light-dark(#8a8a94, #8b8b95);
+  --line: light-dark(#c9c9d1, #46464f);
+  --accent: light-dark(#6965db, #a8a5ff);
+  font: 15px/1.5 system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+}
+
+.canvas {
+  position: fixed;
+  inset: 0;
+  overflow: clip;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+
+.canvas:active {
+  cursor: grabbing;
+}
+
+.world,
+.edges,
+.node {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.edges {
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1.5;
+}
+
+.node {
+  width: max-content;
+  min-width: 48px;
+  max-width: 320px;
+  padding: 5px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  cursor: default;
+}
+
+.node.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1.5px var(--accent);
+}
+
+.node.editing {
+  outline: none;
+  cursor: text;
+  user-select: text;
+}
+
+.node.empty {
+  min-width: 140px;
+}
+
+.node.empty::before {
+  content: attr(data-placeholder);
+  color: var(--muted);
+  pointer-events: none;
+  position: absolute;
+}
+
+.node.empty::after {
+  content: "\200b";
+}
