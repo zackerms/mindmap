@@ -11,11 +11,14 @@ export interface Box extends Size {
   depth: number;
 }
 
-const GAP_X = 48;
+export const GAP_X = 48;
 const GAP_Y = 14;
 const GAP_TREE = 32;
 
-/** Left-to-right tree layout with every parent centred on its subtree. */
+/**
+ * Left-to-right tree layout. Nodes of one depth start at the same x, past the
+ * widest node of the depth before, and every parent is centred on its subtree.
+ */
 export function layout(root: MindNode, size: (node: MindNode) => Size): Map<number, Box> {
   const boxes = new Map<number, Box>();
   const heights = new Map<number, number>();
@@ -23,26 +26,32 @@ export function layout(root: MindNode, size: (node: MindNode) => Size): Map<numb
   const stack = (nodes: MindNode[]) =>
     nodes.reduce((sum, node) => sum + heights.get(node.id)!, GAP_Y * Math.max(0, nodes.length - 1));
 
-  const measure = (node: MindNode) => {
-    node.children.forEach(measure);
+  const widths: number[] = [];
+
+  const measure = (node: MindNode, depth: number) => {
+    widths[depth] = Math.max(widths[depth] ?? 0, size(node).width);
+    node.children.forEach((child) => measure(child, depth + 1));
     heights.set(node.id, Math.max(size(node).height, stack(node.children)));
   };
 
-  const place = (node: MindNode, x: number, top: number, depth: number) => {
+  const place = (node: MindNode, top: number, depth: number) => {
     const { width, height } = size(node);
     const total = heights.get(node.id)!;
-    boxes.set(node.id, { x, y: top + (total - height) / 2, width, height, depth });
+    boxes.set(node.id, { x: columns[depth], y: top + (total - height) / 2, width, height, depth });
     let childTop = top + (total - stack(node.children)) / 2;
     for (const child of node.children) {
-      place(child, x + width + GAP_X, childTop, depth + 1);
+      place(child, childTop, depth + 1);
       childTop += heights.get(child.id)! + GAP_Y;
     }
   };
 
+  root.children.forEach((node) => measure(node, 0));
+  const columns = [0];
+  for (const width of widths) columns.push(columns.at(-1)! + width + GAP_X);
+
   let top = 0;
   for (const node of root.children) {
-    measure(node);
-    place(node, 0, top, 0);
+    place(node, top, 0);
     top += heights.get(node.id)! + GAP_TREE;
   }
   return boxes;

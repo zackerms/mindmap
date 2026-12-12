@@ -15,4 +15,15 @@ describe("layout", () => {
     expect(boxes.get(b.id)!.x).toBeGreaterThan(100);
     expect(boxes.get(d.id)!.y).toBeGreaterThan(boxes.get(c.id)!.y + 20);
   });
+
+  it("starts every depth at one x, past the widest node before it", () => {
+    const root = createDoc(parse("- a\n  - wide\n    - b\n  - c\n    - d\n").nodes);
+    const [wide, c] = root.children[0].children;
+    const boxes = layout(root, (node) => ({ width: node.text.length * 100, height: 20 }));
+    const x = (id: number) => boxes.get(id)!.x;
+
+    expect(x(c.id)).toBe(x(wide.id));
+    expect(x(c.children[0].id)).toBe(x(wide.children[0].id));
+    expect(x(c.children[0].id)).toBeGreaterThan(x(wide.id) + 400);
+  });
 });

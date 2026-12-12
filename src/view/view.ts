@@ -1,4 +1,4 @@
-import { layout, type Box } from "./layout";
+import { GAP_X, layout, type Box } from "./layout";
 import type { MindNode } from "../model/tree";
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -126,9 +126,11 @@ export class View {
         const x1 = from.x + from.width;
         const y1 = from.y + from.height / 2;
         const y2 = to.y + to.height / 2;
-        const mid = (x1 + to.x) / 2;
+        // Run straight to the column gap so that all curves of a column line up.
+        const bend = to.x - GAP_X;
+        const mid = to.x - GAP_X / 2;
         const path = document.createElementNS(SVG, "path");
-        path.setAttribute("d", `M${x1} ${y1}C${mid} ${y1} ${mid} ${y2} ${to.x} ${y2}`);
+        path.setAttribute("d", `M${x1} ${y1}H${bend}C${mid} ${y1} ${mid} ${y2} ${to.x} ${y2}`);
         paths.push(path);
         draw(child);
       }
