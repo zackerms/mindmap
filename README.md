@@ -51,7 +51,7 @@ The UI is available in English and Japanese and follows the browser language.
 
 ## Development
 
-Requires Node.js 22.
+Requires Node.js 26; `.node-version` pins the version used for development.
 
 ```sh
 npm install
