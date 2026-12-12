@@ -27,6 +27,7 @@ const ICONS = {
     '<rect class="solid" x="5" y="1" width="14" height="6" rx="1"/>' +
     '<rect x="5" y="11" width="14" height="12" rx="2"/><path d="M12 14v6M9 17h6"/>',
   fold: '<path d="M12 6l-6 6 6 6M19 6l-6 6 6 6"/>',
+  unfold: '<path d="M5 6l6 6-6 6M12 6l6 6-6 6"/>',
 };
 
 export interface Labels {
@@ -48,6 +49,8 @@ export class View {
   private fold: HTMLButtonElement;
   /** The count shown on each folded node, which opens it again. */
   private badges = new Map<number, HTMLButtonElement>();
+  /** The nodes that were folded at the last render. */
+  private folded = new Set<number>();
   private x = 0;
   private y = 0;
 
@@ -74,15 +77,21 @@ export class View {
     button.className = className;
     button.title = label;
     button.setAttribute("aria-label", label);
-    if (icon) button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg>`;
+    if (icon) this.setIcon(button, label, icon);
     button.tabIndex = -1;
     this.world.append(button);
     return button;
   }
 
+  private setIcon(button: HTMLButtonElement, label: string, icon: string) {
+    button.title = label;
+    button.setAttribute("aria-label", label);
+    button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg>`;
+  }
+
   /**
    * Places the add buttons to the right of and below a node, and the fold button
-   * above it. Roots get no sibling button.
+   * above it, which opens the node again once folded. Roots get no sibling button.
    */
   showActions(id: number, foldable: boolean) {
     const { x, y, width, height, depth } = this.boxes.get(id)!;
@@ -94,7 +103,9 @@ export class View {
     this.fold.dataset.fold = String(id);
     this.addChild.hidden = false;
     this.addSibling.hidden = depth === 0;
-    this.fold.hidden = !foldable || this.badges.has(id);
+    this.fold.hidden = !foldable;
+    const state = this.folded.has(id) ? "unfold" : "fold";
+    this.setIcon(this.fold, this.labels[state], ICONS[state]);
   }
 
   hideActions() {
@@ -149,12 +160,29 @@ export class View {
       const el = this.elements.get(node.id)!;
       return { width: el.offsetWidth, height: el.offsetHeight };
     };
-    this.boxes = layout(root, size, childrenOf);
+    this.relayout(layout(root, size, childrenOf), collapsed);
     for (const [id, box] of this.boxes) {
       this.elements.get(id)!.style.transform = `translate(${box.x}px, ${box.y}px)`;
     }
     this.drawEdges(root, childrenOf);
     this.drawBadges(root, collapsed);
+  }
+
+  /**
+   * Folding re-flows the map, so this holds the node that was folded or opened
+   * where it was, along with the button under the pointer.
+   */
+  private relayout(boxes: Map<number, Box>, collapsed: Set<number>) {
+    const toggled = [...this.folded, ...collapsed].find(
+      (id) => this.folded.has(id) !== collapsed.has(id) && this.boxes.has(id) && boxes.has(id),
+    );
+    if (toggled !== undefined) {
+      const from = this.boxes.get(toggled)!;
+      const to = boxes.get(toggled)!;
+      this.pan((from.x - to.x) * this.scale, (from.y - to.y) * this.scale);
+    }
+    this.boxes = boxes;
+    this.folded = new Set(collapsed);
   }
 
   private drawBadges(root: MindNode, collapsed: Set<number>) {
