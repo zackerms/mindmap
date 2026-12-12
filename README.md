@@ -31,6 +31,7 @@ Use `Ctrl` instead of `⌘` on Windows and Linux.
 | `⌘` `O` / `⌘` `S`   | Open / save                               |
 | `⌘` `+` / `-` / `0` | Zoom in / out / reset                     |
 
+Click or tap a node to get `+` buttons for adding a child or a sibling.
 Drag the background or scroll to pan. Pinch, or scroll while holding `⌘`, to zoom.
 
 ## Files

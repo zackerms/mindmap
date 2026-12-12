@@ -18,7 +18,9 @@ export function attachGestures(view: View) {
   const pointers = new Map<number, Point>();
 
   canvas.addEventListener("pointerdown", (event) => {
-    const node = (event.target as HTMLElement).closest(".node");
+    const target = event.target as HTMLElement;
+    if (target.closest("button")) return;
+    const node = target.closest(".node");
     // A mouse drags only the background; fingers may start anywhere but on text being edited.
     if (node && (event.pointerType === "mouse" || node.classList.contains("editing"))) return;
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });

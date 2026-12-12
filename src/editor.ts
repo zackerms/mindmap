@@ -19,6 +19,8 @@ export class Editor {
   private past: Snapshot[] = [];
   private future: Snapshot[] = [];
   private textAtEditStart = "";
+  /** True while the selection is driven by mouse or touch, which shows the add buttons. */
+  private pointing = false;
 
   constructor(
     public root: MindNode,
@@ -91,6 +93,9 @@ export class Editor {
   private render() {
     this.view.render(this.root, this.selected, this.editing);
     this.view.reveal(this.selected);
+    // A blank node is discarded when left, so there is nothing to add to yet.
+    if (this.pointing && this.node(this.selected).text.trim()) this.view.showActions(this.selected);
+    else this.view.hideActions();
     this.onChange();
   }
 
@@ -210,6 +215,11 @@ export class Editor {
     if ((event.target as HTMLElement).closest("button")) return;
 
     const { key, shiftKey, altKey } = event;
+    // Typing keeps the add buttons; moving around by keyboard puts them away.
+    if (this.editing === null || ["Enter", "Tab", "Escape", "ArrowUp", "ArrowDown"].includes(key)) {
+      this.pointing = false;
+      this.view.hideActions();
+    }
     const command = event.metaKey || event.ctrlKey;
     const editing = this.editing === null ? null : this.node(this.editing);
     const handle = (action: () => void) => {
@@ -281,15 +291,27 @@ export class Editor {
       this.render();
     });
 
+    const addButton = (target: EventTarget | null) =>
+      (target as HTMLElement).closest<HTMLElement>("[data-add]")?.dataset.add;
+
     canvas.addEventListener("pointerdown", (event) => {
+      // Keeps focus on the node; the click that follows does the adding.
+      if (addButton(event.target)) return event.preventDefault();
       const id = nodeId(event.target);
-      if (id !== undefined && id === this.editing) return;
+      this.pointing = id !== undefined;
+      if (id !== undefined && id === this.editing) return this.render();
+      if (id === undefined) this.view.hideActions();
       event.preventDefault();
       this.finishEdit();
       if (id !== undefined && locate(this.root, id)) {
         this.selected = id;
         this.render();
       }
+    });
+
+    canvas.addEventListener("click", (event) => {
+      const kind = addButton(event.target);
+      if (kind) this.insert(kind === "child" ? addChild : addSibling);
     });
 
     canvas.addEventListener("dblclick", (event) => {

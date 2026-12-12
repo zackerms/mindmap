@@ -48,7 +48,7 @@ function showTitle() {
   title.title = session.dirty ? t.unsaved : "";
 }
 
-const view = new View(canvas, t.placeholder);
+const view = new View(canvas, t.placeholder, { child: t.addChild, sibling: t.addSibling });
 attachGestures(view);
 
 const session: Session = new Session(() => editor, t, notify);

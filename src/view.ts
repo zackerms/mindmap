@@ -7,6 +7,11 @@ const GRID = 24;
 const MIN_SCALE = 0.1;
 const MAX_SCALE = 4;
 
+export interface AddLabels {
+  child: string;
+  sibling: string;
+}
+
 /** Draws the tree on a pannable canvas, reusing one element per node. */
 export class View {
   boxes = new Map<number, Box>();
@@ -14,17 +19,48 @@ export class View {
   private world = document.createElement("div");
   private edges = document.createElementNS(SVG, "svg");
   private elements = new Map<number, HTMLElement>();
+  private addChild: HTMLButtonElement;
+  private addSibling: HTMLButtonElement;
   private x = 0;
   private y = 0;
 
   constructor(
     readonly canvas: HTMLElement,
     private placeholder: string,
+    labels: AddLabels,
   ) {
     this.world.className = "world";
     this.edges.classList.add("edges");
     this.world.append(this.edges);
     canvas.append(this.world);
+    this.addChild = this.createAddButton("child", labels.child);
+    this.addSibling = this.createAddButton("sibling", labels.sibling);
+    this.hideActions();
+  }
+
+  private createAddButton(kind: keyof AddLabels, label: string) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "add";
+    button.dataset.add = kind;
+    button.title = label;
+    button.setAttribute("aria-label", label);
+    button.textContent = "+";
+    button.tabIndex = -1;
+    this.world.append(button);
+    return button;
+  }
+
+  /** Places the add buttons to the right of and below a node. */
+  showActions(id: number) {
+    const { x, y, width, height } = this.boxes.get(id)!;
+    this.addChild.style.transform = `translate(${x + width + 14}px, ${y + height / 2}px)`;
+    this.addSibling.style.transform = `translate(${x + width / 2}px, ${y + height + 3}px)`;
+    this.addChild.hidden = this.addSibling.hidden = false;
+  }
+
+  hideActions() {
+    this.addChild.hidden = this.addSibling.hidden = true;
   }
 
   element(id: number): HTMLElement | undefined {
