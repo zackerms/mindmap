@@ -11,7 +11,6 @@ const MAX_SCALE = 4;
 export class View {
   boxes = new Map<number, Box>();
   scale = 1;
-  onZoom = (_scale: number) => {};
   private world = document.createElement("div");
   private edges = document.createElementNS(SVG, "svg");
   private elements = new Map<number, HTMLElement>();
@@ -105,7 +104,6 @@ export class View {
     this.y = originY - (originY - this.y) * ratio;
     this.scale = scale;
     this.apply();
-    this.onZoom(scale);
   }
 
   private apply() {

@@ -87,14 +87,6 @@ for (const [label, action] of buttons) {
 }
 toolbar.append(title);
 
-const zoomLevel = element("button", "zoom", "100%");
-zoomLevel.type = "button";
-zoomLevel.title = t.resetZoom;
-zoomLevel.addEventListener("mousedown", (event) => event.preventDefault());
-zoomLevel.addEventListener("click", () => view.zoom(1 / view.scale));
-view.onZoom = (scale) => (zoomLevel.textContent = `${Math.round(scale * 100)}%`);
-document.body.append(zoomLevel);
-
 window.addEventListener("keydown", (event) => {
   if (!(event.metaKey || event.ctrlKey) || event.altKey) return;
   const factor = { "=": 1.2, "+": 1.2, "-": 1 / 1.2, "0": 1 / view.scale }[event.key];
