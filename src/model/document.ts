@@ -23,6 +23,9 @@ export type Scope = "range" | "node" | "all";
 
 export type Direction = "up" | "down" | "left" | "right";
 
+/** Where a moved node lands, relative to the node it is moved to. */
+export type Place = "before" | "child" | "after";
+
 const HISTORY_LIMIT = 200;
 
 /**
@@ -222,24 +225,40 @@ export class MindDocument {
     return text;
   }
 
-  /** Whether a node, or the range it is part of, may become a child of another. */
+  /** Whether a node, or the range it is part of, may move next to or under another. */
   canMove(id: number, target: number): boolean {
     return this.movedWith(id).every((node) => !flatten(node).includes(target));
   }
 
-  /** Gives a node, or the whole range it is part of, a new parent. */
-  moveUnder(id: number, target: number) {
+  /** Moves a node, or the whole range it is part of, beside or under another. */
+  moveTo(id: number, target: number, place: Place) {
     this.finishEdit();
     if (!this.has(id) || !this.has(target) || !this.canMove(id, target)) return;
     const ids = this.movedWith(id).map((node) => node.id);
-    this.checkpoint();
-    const parent = this.node(target);
-    for (const moved of ids) {
-      const at = locate(this.root, moved)!;
-      at.parent.children.splice(at.index, 1);
-      parent.children.push(at.node);
+    const before = this.snapshot();
+    const lists = this.root.children.map((node) => node.list);
+    const reordersMaps =
+      place !== "child" &&
+      locate(this.root, target)!.parent === this.root &&
+      ids.every((moved) => locate(this.root, moved)!.parent === this.root);
+
+    const moved = ids.map((each) => {
+      const at = locate(this.root, each)!;
+      return at.parent.children.splice(at.index, 1)[0];
+    });
+    const to = locate(this.root, target)!;
+    if (place === "child") {
+      to.node.children.push(...moved);
+      this.collapsed.delete(target);
+    } else {
+      for (const node of moved) node.list = to.node.list;
+      to.parent.children.splice(to.index + (place === "after" ? 1 : 0), 0, ...moved);
     }
-    this.collapsed.delete(target);
+    // Maps trading places keep the file's lists where they were, as with `move`.
+    if (reordersMaps) this.root.children.forEach((node, index) => (node.list = lists[index]));
+
+    // A drop back onto the same spot must not leave an undo step behind.
+    if (this.toMarkdown() !== compose(before.root.children, before.frame)) this.checkpoint(before);
     this.selected = ids[0];
     this.unfoldAbove(this.selected);
   }
@@ -352,7 +371,6 @@ export class MindDocument {
     return { root: structuredClone(this.root), frame: this.frame, selected: this.selected };
   }
 
-  /** Records the current state as an undo step. Call before mutating. */
   /** Adds top-level nodes as a new list at the end of the file. */
   private appendMap(nodes: MindNode[]) {
     const { texts, eol } = this.frame;
@@ -364,9 +382,10 @@ export class MindDocument {
     this.root.children.push(...nodes);
   }
 
-  private checkpoint() {
+  /** Records an undo step: the current state, so call this before mutating. */
+  private checkpoint(snapshot = this.snapshot()) {
     this.range.clear();
-    this.past.push(this.snapshot());
+    this.past.push(snapshot);
     if (this.past.length > HISTORY_LIMIT) this.past.shift();
     this.future = [];
   }

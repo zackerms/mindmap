@@ -12,7 +12,7 @@ export interface Box extends Size {
 }
 
 export const GAP_X = 48;
-const GAP_Y = 14;
+export const GAP_Y = 14;
 const GAP_TREE = 32;
 
 /**

@@ -1,26 +1,57 @@
+import type { Place } from "../model/document";
+import { GAP_Y } from "./layout";
 import type { View } from "./view";
 
 export interface DragHandlers {
   canDrop(source: number, target: number): boolean;
-  drop(source: number, target: number): void;
+  drop(source: number, target: number, place: Place): void;
+}
+
+interface Aim {
+  element: HTMLElement;
+  place: Place;
 }
 
 /** How far the pointer travels before a press counts as a drag, not a click. */
 const THRESHOLD = 5;
 
-/** Drags a node onto another one to give it a new parent. */
+/** How much of a node's height, at its top and at its bottom, drops beside it. */
+const EDGE = 0.25;
+
+const CLASSES: Record<Place, string> = {
+  before: "drop-before",
+  child: "drop-target",
+  after: "drop-after",
+};
+
+/** Drags a node above or below another to reorder, or onto it to nest under it. */
 export function attachDrag(view: View, { canDrop, drop }: DragHandlers) {
   const { canvas } = view;
   const ghost = document.createElement("div");
   ghost.className = "ghost";
   let press: { id: number; x: number; y: number } | null = null;
   let dragging = false;
-  let target: HTMLElement | null = null;
+  let target: Aim | null = null;
 
-  const aim = (element: HTMLElement | null) => {
-    target?.classList.remove("drop-target");
-    target = element;
-    target?.classList.add("drop-target");
+  const aim = (next: Aim | null) => {
+    target?.element.classList.remove(CLASSES[target.place]);
+    target = next;
+    target?.element.classList.add(CLASSES[target.place]);
+  };
+
+  const nodeAt = (x: number, y: number) =>
+    document.elementFromPoint(x, y)?.closest<HTMLElement>(".node");
+
+  /** What a drop at this point would do. The gap between nodes counts too. */
+  const aimAt = (source: number, x: number, y: number): Aim | null => {
+    const reach = (GAP_Y / 2) * view.scale;
+    const direct = nodeAt(x, y);
+    const near = direct ? [direct] : [nodeAt(x, y - reach), nodeAt(x, y + reach)];
+    const element = near.find((node) => node && canDrop(source, Number(node.dataset.id)));
+    if (!element) return null;
+    const { top, height } = element.getBoundingClientRect();
+    const at = (y - top) / height;
+    return { element, place: at < EDGE ? "before" : at > 1 - EDGE ? "after" : "child" };
   };
 
   const end = () => {
@@ -52,14 +83,11 @@ export function attachDrag(view: View, { canDrop, drop }: DragHandlers) {
       document.body.append(ghost);
     }
     ghost.style.transform = `translate(${event.clientX + 12}px, ${event.clientY + 8}px)`;
-    const over = document
-      .elementFromPoint(event.clientX, event.clientY)
-      ?.closest<HTMLElement>(".node");
-    aim(over && canDrop(press.id, Number(over.dataset.id)) ? over : null);
+    aim(aimAt(press.id, event.clientX, event.clientY));
   });
 
   canvas.addEventListener("pointerup", () => {
-    if (press && target) drop(press.id, Number(target.dataset.id));
+    if (press && target) drop(press.id, Number(target.element.dataset.id), target.place);
     end();
   });
   canvas.addEventListener("pointercancel", end);

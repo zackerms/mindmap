@@ -1,6 +1,6 @@
 import { commands } from "./commands";
 import { findBinding, shortcutOf } from "./keymap";
-import type { MindDocument } from "./model/document";
+import type { MindDocument, Place } from "./model/document";
 import { isList, parse, type Frame } from "./model/markdown";
 import type { MindNode } from "./model/tree";
 import type { View } from "./view/view";
@@ -44,9 +44,9 @@ export class Editor {
     return this.doc.canMove(id, target);
   }
 
-  moveUnder(id: number, target: number) {
+  moveTo(id: number, target: number, place: Place) {
     this.pointing = false;
-    this.change((doc) => doc.moveUnder(id, target));
+    this.change((doc) => doc.moveTo(id, target, place));
   }
 
   selectRange(ids: number[]) {

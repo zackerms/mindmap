@@ -139,10 +139,36 @@ describe("MindDocument", () => {
     const doc = open("- a\n  - b\n- c\n");
     const [a, c] = doc.root.children;
     expect(doc.canMove(a.id, a.children[0].id)).toBe(false);
-    doc.moveUnder(a.id, c.id);
+    doc.moveTo(a.id, c.id, "child");
     expect(doc.toMarkdown()).toBe("- c\n  - a\n    - b\n");
     doc.undo();
     expect(doc.toMarkdown()).toBe("- a\n  - b\n- c\n");
+  });
+
+  it("reorders siblings, leaving no undo step when nothing moves", () => {
+    const doc = open("- a\n  - b\n  - c\n  - d\n");
+    const [b, c, d] = doc.root.children[0].children;
+    doc.moveTo(d.id, b.id, "before");
+    expect(doc.toMarkdown()).toBe("- a\n  - d\n  - b\n  - c\n");
+    doc.moveTo(d.id, b.id, "before");
+    doc.moveTo(d.id, c.id, "after");
+    expect(doc.toMarkdown()).toBe("- a\n  - b\n  - c\n  - d\n");
+    doc.undo();
+    expect(doc.toMarkdown()).toBe("- a\n  - d\n  - b\n  - c\n");
+    doc.undo();
+    expect(doc.toMarkdown()).toBe("- a\n  - b\n  - c\n  - d\n");
+  });
+
+  it("keeps the lists of a file in place when maps are reordered", () => {
+    const file = "# One\n\n- a\n\n# Two\n\n- b\n  - c\n";
+    const { nodes, frame } = parseFile(file);
+    const doc = new MindDocument(createDoc(nodes), frame);
+    const [a, b] = doc.root.children;
+    doc.moveTo(b.id, a.id, "before");
+    expect(doc.toMarkdown()).toBe("# One\n\n- b\n  - c\n\n# Two\n\n- a\n");
+    // A branch pulled out to the top level joins the list it is dropped into.
+    doc.moveTo(b.children[0].id, a.id, "after");
+    expect(doc.toMarkdown()).toBe("# One\n\n- b\n\n# Two\n\n- a\n- c\n");
   });
 
   it("fills a blank document with a pasted list", () => {

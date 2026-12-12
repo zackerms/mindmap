@@ -90,7 +90,7 @@ const editor = new Editor(
 attachMarquee(view, (ids) => editor.selectRange(ids));
 attachDrag(view, {
   canDrop: (source, target) => editor.canMove(source, target),
-  drop: (source, target) => editor.moveUnder(source, target),
+  drop: (source, target, place) => editor.moveTo(source, target, place),
 });
 
 attachContextMenu(menu, canvas, (target) => {

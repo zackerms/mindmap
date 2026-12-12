@@ -83,6 +83,8 @@ body {
 
 .node.empty {
   min-width: 140px;
+  /* Its own, as the drop line takes over the pseudo-element that gives a line. */
+  min-height: calc(1lh + 10px);
 }
 
 .node.empty::before {
@@ -277,6 +279,26 @@ body {
 .node.drop-target {
   outline: 2px dashed var(--accent);
   outline-offset: 1px;
+}
+
+/* A line in the gap above or below, where the dragged node will go. */
+.node.drop-before::after,
+.node.drop-after::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+}
+
+.node.drop-before::after {
+  bottom: calc(100% + 6px);
+}
+
+.node.drop-after::after {
+  top: calc(100% + 6px);
 }
 
 .ghost {
