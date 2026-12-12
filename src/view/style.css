@@ -61,13 +61,12 @@ body {
 .node {
   width: max-content;
   min-width: 48px;
-  max-width: 320px;
   padding: 5px 12px;
   border-radius: 8px;
   /* Looks frameless while keeping the dot grid from showing through the text. */
   background: var(--bg);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  /* Lines break only where the text does. */
+  white-space: pre;
   cursor: default;
 }
 

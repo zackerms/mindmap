@@ -52,14 +52,27 @@ export class Editor {
     }
 
     this.view.render(root, selected, editing);
-    this.view.reveal(selected);
     // A blank node is discarded when left, so there is nothing to add to yet.
     if (this.pointing && this.doc.node(selected).text.trim()) this.view.showActions(selected);
     else this.view.hideActions();
 
     if (editing !== null) this.focus(editing, editing !== this.focused);
     this.focused = editing;
+    this.reveal();
     this.onChange();
+  }
+
+  /** Keeps what is being worked on in sight: the caret while typing, else the node. */
+  private reveal() {
+    const { selected, editing } = this.doc;
+    const selection = window.getSelection()!;
+    const caret =
+      editing !== null && selection.rangeCount > 0
+        ? selection.getRangeAt(0).getBoundingClientRect()
+        : undefined;
+    // An empty line gives the caret no size, so fall back to the node.
+    if (caret?.height) this.view.revealRect(caret);
+    else this.view.reveal(selected);
   }
 
   private focus(id: number, caretToEnd: boolean) {

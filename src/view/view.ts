@@ -175,19 +175,34 @@ export class View {
     this.pan(x - this.x, y - this.y);
   }
 
-  /** Pans just enough to bring the node into the viewport. */
+  /** Pans just enough to bring the node into the viewport, or its start if too big. */
   reveal(id: number) {
     const box = this.boxes.get(id);
     if (!box) return;
+    const { scale } = this;
+    this.revealArea(
+      box.x * scale + this.x,
+      box.y * scale + this.y,
+      box.width * scale,
+      box.height * scale,
+    );
+  }
+
+  /** Like `reveal`, for a rectangle measured on screen such as the caret. */
+  revealRect(rect: DOMRect) {
+    const origin = this.canvas.getBoundingClientRect();
+    this.revealArea(rect.x - origin.x, rect.y - origin.y, rect.width, rect.height);
+  }
+
+  private revealArea(left: number, top: number, width: number, height: number) {
     const shift = (start: number, size: number, viewport: number) => {
       if (start < MARGIN) return MARGIN - start;
       const overflow = start + size - (viewport - MARGIN);
       return overflow > 0 ? -Math.min(overflow, start - MARGIN) : 0;
     };
-    const { scale } = this;
     this.pan(
-      shift(box.x * scale + this.x, box.width * scale, this.canvas.clientWidth),
-      shift(box.y * scale + this.y, box.height * scale, this.canvas.clientHeight),
+      shift(left, width, this.canvas.clientWidth),
+      shift(top, height, this.canvas.clientHeight),
     );
   }
 }
