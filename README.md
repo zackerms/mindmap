@@ -33,6 +33,7 @@ Use `Ctrl` instead of `⌘` on Windows and Linux.
 | `⌘` `C` / `X`       | Copy or cut nodes as Markdown             |
 | `⌘` `V`             | Paste as a new map (into a node if typing)|
 | `⌘` `O` / `⌘` `S`   | Open / save                               |
+| `⌘` `P`             | Recent files (Chrome and Edge)            |
 | `⌘` `+` / `-` / `0` | Zoom in / out / reset                     |
 
 Click or tap a node to get buttons for adding a child or, below the top level, a
@@ -46,6 +47,8 @@ Drag the background or scroll to pan. Pinch, or scroll while holding `⌘`, to z
 ## Files
 
 - Chrome and Edge save back to the file you opened. Other browsers download a copy.
+- Chrome and Edge also list recent files. The browser stores references to them,
+  not their contents, and may ask for permission again.
 - If another program changes the open file, it is reloaded when you return to the
   window. With unsaved changes you are warned before anything is overwritten.
 - A file may hold several lists among headings, paragraphs and code. Each list
@@ -75,7 +78,7 @@ npm run build   # static files in dist/
 - `src/view/` draws the map and the controls around it.
 - `src/keymap.ts` lists what each key does, as commands from `src/commands.ts`.
 - `src/editor.ts` turns input into model changes and redraws the view.
-- `src/files.ts` opens and saves files.
+- `src/files.ts` opens and saves files; `src/recent.ts` remembers them.
 
 ## Deployment
 

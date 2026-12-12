@@ -3,6 +3,8 @@ import type { Messages } from "../i18n";
 export interface ToolbarActions {
   newFile(): void;
   open(): void;
+  /** Left out where the browser cannot reopen files. */
+  recent?(): void;
   save(): void;
   copy(): void;
 }
@@ -24,19 +26,23 @@ export function createToolbar(t: Messages, actions: ToolbarActions) {
   const apple = /Mac|iPhone|iPad/.test(navigator.platform);
   const hint = apple ? t.hint : t.hint.replaceAll("⌘", "Ctrl+").replace("⌥", "Alt+");
 
-  for (const name of ["newFile", "open", "save", "copy"] as const) {
+  const buttons: Partial<Record<keyof ToolbarActions, HTMLButtonElement>> = {};
+  for (const name of ["newFile", "open", "recent", "save", "copy"] as const) {
+    if (!actions[name]) continue;
     const button = element("button", "", t[name]);
     button.type = "button";
     // Keeps focus, and therefore the edit in progress, on the canvas.
     button.addEventListener("mousedown", (event) => event.preventDefault());
-    button.addEventListener("click", () => actions[name]());
+    button.addEventListener("click", () => actions[name]!());
     toolbar.append(button);
+    buttons[name] = button;
   }
   toolbar.append(title);
   document.body.append(toolbar, element("footer", "hint", hint), toast);
 
   let toastTimer = 0;
   return {
+    buttons,
     notify(message: string) {
       toast.textContent = message;
       toast.classList.add("visible");

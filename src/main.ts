@@ -5,7 +5,7 @@ import { MindDocument } from "./model/document";
 import { attachGestures } from "./view/gestures";
 import { attachMarquee } from "./view/marquee";
 import { attachDrag } from "./view/drag";
-import { attachContextMenu } from "./view/menu";
+import { attachContextMenu, createMenu } from "./view/menu";
 import { renderPng } from "./view/png";
 import "./view/style.css";
 import { createToolbar } from "./view/toolbar";
@@ -41,9 +41,31 @@ const save = () =>
   });
 const open = () => run(() => session.open());
 
+const menu = createMenu();
+const listRecentFiles = async () => {
+  editor.finishEdit();
+  const files = await session.recentFiles();
+  if (files.length === 0) return notify(t.noRecent);
+  const { left, bottom } = toolbar.buttons.recent!.getBoundingClientRect();
+  const items = files.map(({ handle, openedAt }) => ({
+    label: handle.name,
+    // Names can repeat across folders, which the browser does not reveal.
+    detail: new Date(openedAt).toLocaleString(locale, {
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    }),
+    run: () => run(() => session.openRecent(handle)),
+  }));
+  menu.open(left, bottom + 6, items);
+};
+const showRecent = window.showOpenFilePicker ? () => run(listRecentFiles) : undefined;
+
 const toolbar = createToolbar(t, {
   newFile: () => session.blank(),
   open,
+  recent: showRecent,
   save,
   copy: () =>
     run(async () => {
@@ -71,7 +93,7 @@ attachDrag(view, {
   drop: (source, target) => editor.moveUnder(source, target),
 });
 
-attachContextMenu(canvas, (target) => {
+attachContextMenu(menu, canvas, (target) => {
   const { doc } = editor;
   const scope = doc.range.size > 0 ? "range" : target.closest(".node") ? "node" : "all";
   const items = [{ label: t.newMap, run: () => editor.addMap() }];
@@ -101,7 +123,7 @@ attachContextMenu(canvas, (target) => {
 
 window.addEventListener("keydown", (event) => {
   if (!(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey) return;
-  const action = { s: save, o: open }[event.key.toLowerCase()];
+  const action = { s: save, o: open, p: showRecent }[event.key.toLowerCase()];
   if (!action) return;
   event.preventDefault();
   action();

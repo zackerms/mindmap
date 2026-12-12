@@ -249,6 +249,13 @@ body {
   cursor: pointer;
 }
 
+.menu small {
+  margin-left: 16px;
+  float: right;
+  color: var(--muted);
+  font-size: 11px;
+}
+
 .menu button:hover,
 .menu button:focus-visible {
   outline: none;

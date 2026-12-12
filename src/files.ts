@@ -2,6 +2,7 @@ import type { Editor } from "./editor";
 import type { Messages } from "./i18n";
 import { compose, parse, parseFile, PLAIN } from "./model/markdown";
 import { createDoc } from "./model/tree";
+import { forget, listRecent, listRecentExcept, remember } from "./recent";
 
 /*
  * Local files. Browsers with the File System Access API write back to the
@@ -12,6 +13,11 @@ declare global {
   interface Window {
     showOpenFilePicker?(options?: object): Promise<FileSystemFileHandle[]>;
     showSaveFilePicker?(options?: object): Promise<FileSystemFileHandle>;
+  }
+
+  interface FileSystemHandle {
+    queryPermission?(access: { mode: "readwrite" }): Promise<PermissionState>;
+    requestPermission?(access: { mode: "readwrite" }): Promise<PermissionState>;
   }
 }
 
@@ -143,14 +149,49 @@ export class Session {
     this.editor().finishEdit();
     if (!this.mayDiscard()) return;
     const picked = await pickOpen();
-    if (!picked) return;
-    const { root, frame, lossless } = read(await picked.file.text());
-    this.name = picked.file.name;
-    this.handle = picked.handle;
-    this.modified = picked.file.lastModified;
+    if (picked) await this.show(picked);
+  }
+
+  /** Files opened or saved before, other than the current one. */
+  recentFiles() {
+    return this.handle ? listRecentExcept(this.handle) : listRecent();
+  }
+
+  async openRecent(handle: FileSystemFileHandle) {
+    this.editor().finishEdit();
+    if (!this.mayDiscard()) return;
+    // A handle from an earlier visit needs the user's permission again. Asking
+    // to write as well spares a second prompt when saving.
+    const access = { mode: "readwrite" } as const;
+    const state = await handle.queryPermission?.(access);
+    if (state && state !== "granted") {
+      if ((await handle.requestPermission!(access)) !== "granted") return;
+    }
+    let file: File;
+    try {
+      file = await handle.getFile();
+    } catch (error) {
+      if (!(error instanceof DOMException) || error.name !== "NotFoundError") throw error;
+      await forget(handle);
+      return this.notify(this.t.notFound);
+    }
+    await this.show({ file, handle });
+  }
+
+  private async show({ file, handle }: Picked) {
+    const { root, frame, lossless } = read(await file.text());
+    this.name = file.name;
+    this.handle = handle;
+    this.modified = file.lastModified;
+    if (handle) this.remember(handle);
     this.saved = compose(root.children, frame);
     if (!lossless) this.detach();
     this.editor().load(root, frame);
+  }
+
+  private remember(handle: FileSystemFileHandle) {
+    // The list is a convenience; failing to update it must not fail the file.
+    remember(handle).catch((error) => console.warn(error));
   }
 
   /** Stops writing to a file whose other content saving would destroy. */
@@ -181,6 +222,7 @@ export class Session {
       download(this.name, text);
     }
     this.saved = text;
+    if (this.handle) this.remember(this.handle);
     this.keepDraft();
     this.notify(this.t.saved);
   }
