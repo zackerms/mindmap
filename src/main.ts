@@ -1,5 +1,6 @@
 import { Editor } from "./editor";
 import { messages, pickLocale } from "./i18n";
+import { parse, serialize } from "./markdown";
 import { Session } from "./session";
 import "./style.css";
 import { createDoc } from "./tree";
@@ -60,6 +61,14 @@ const buttons: [string, () => void][] = [
   [t.newFile, () => session.blank()],
   [t.open, open],
   [t.save, save],
+  [
+    t.copy,
+    () =>
+      run(async () => {
+        await navigator.clipboard.writeText(serialize(editor.root.children));
+        notify(t.copied);
+      }),
+  ],
 ];
 for (const [label, action] of buttons) {
   const button = element("button", "", label);
@@ -77,6 +86,22 @@ window.addEventListener("keydown", (event) => {
   if (!action) return;
   event.preventDefault();
   action();
+});
+
+// While text is being edited the browser's own clipboard behaviour applies.
+for (const type of ["copy", "cut"] as const) {
+  document.addEventListener(type, (event) => {
+    if (editor.editing !== null) return;
+    event.preventDefault();
+    event.clipboardData!.setData("text/plain", type === "cut" ? editor.cut() : editor.copy());
+    notify(t.copied);
+  });
+}
+document.addEventListener("paste", (event) => {
+  const text = event.clipboardData?.getData("text/plain") ?? "";
+  if (editor.editing !== null && !text.trim().includes("\n")) return;
+  event.preventDefault();
+  editor.paste(parse(text).nodes);
 });
 
 window.addEventListener("focus", () => run(() => session.refresh()));

@@ -59,6 +59,31 @@ export class Editor {
     return at.parent === this.root ? [at.index] : [...this.path(at.parent.id), at.index];
   }
 
+  /** The selected node and its descendants as a Markdown list. */
+  copy(): string {
+    return serialize([this.node(this.selected)]);
+  }
+
+  cut(): string {
+    const text = this.copy();
+    this.delete();
+    return text;
+  }
+
+  /** Adds the list under the selected node, or fills a blank document with it. */
+  paste(nodes: MindNode[]) {
+    if (nodes.length === 0) return;
+    this.finishEdit();
+    this.checkpoint();
+    if (serialize(this.root.children) === "-\n") {
+      this.root.children = nodes;
+    } else {
+      this.node(this.selected).children.push(...nodes);
+    }
+    this.selected = nodes[0].id;
+    this.render();
+  }
+
   private node(id: number): MindNode {
     return locate(this.root, id)!.node;
   }
