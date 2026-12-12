@@ -64,6 +64,7 @@ npm run build   # static files in dist/
 - `src/model/` holds the map and its rules. It does not touch the DOM or import
   from anywhere else.
 - `src/view/` draws the map and the controls around it.
+- `src/keymap.ts` lists what each key does, as commands from `src/commands.ts`.
 - `src/editor.ts` turns input into model changes and redraws the view.
 - `src/files.ts` opens and saves files.
 

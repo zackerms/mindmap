@@ -1,14 +1,9 @@
-import type { Direction, MindDocument } from "./model/document";
+import { commands } from "./commands";
+import { findBinding, shortcutOf } from "./keymap";
+import type { MindDocument } from "./model/document";
 import { isList, parse } from "./model/markdown";
 import type { MindNode } from "./model/tree";
 import type { View } from "./view/view";
-
-const ARROWS: Record<string, Direction> = {
-  ArrowUp: "up",
-  ArrowDown: "down",
-  ArrowLeft: "left",
-  ArrowRight: "right",
-};
 
 /**
  * Turns keys, pointers and the clipboard into changes of the document, and
@@ -76,7 +71,7 @@ export class Editor {
     selection.collapseToEnd();
   }
 
-  private caretOnEdgeLine(key: "ArrowUp" | "ArrowDown"): boolean {
+  private caretOnEdgeLine(direction: "up" | "down"): boolean {
     const el = this.view.element(this.doc.editing!)!;
     const caret = window.getSelection()!.getRangeAt(0);
     const head = document.createRange();
@@ -85,7 +80,7 @@ export class Editor {
     const before = head.toString();
     // A trailing newline is the browser's placeholder for the caret.
     const after = el.textContent!.slice(before.length).replace(/\n$/, "");
-    return !(key === "ArrowUp" ? before : after).includes("\n");
+    return !(direction === "up" ? before : after).includes("\n");
   }
 
   private keydown(event: KeyboardEvent) {
@@ -94,71 +89,20 @@ export class Editor {
     // Focused toolbar buttons keep their native keys.
     if ((event.target as HTMLElement).closest("button")) return;
 
-    const { key, shiftKey, altKey } = event;
-    const editing = this.doc.editingNode;
+    const editing = this.doc.editing !== null;
     // Typing keeps the add buttons; moving around by keyboard puts them away.
-    if (!editing || ["Enter", "Tab", "Escape", "ArrowUp", "ArrowDown"].includes(key)) {
+    if (!editing || ["Enter", "Tab", "Escape", "ArrowUp", "ArrowDown"].includes(event.key)) {
       this.pointing = false;
       this.view.hideActions();
     }
-    const handle = (action: (doc: MindDocument) => void) => {
-      event.preventDefault();
-      this.change(action);
-    };
 
-    if (event.metaKey || event.ctrlKey) {
-      if (key.toLowerCase() !== "z") return;
-      // Let the browser undo typing; fall back to document undo after that.
-      if (this.doc.hasTyped) return;
-      return handle((doc) => (shiftKey ? doc.redo() : doc.undo()));
-    }
-
-    if (altKey) {
-      if (key !== "ArrowUp" && key !== "ArrowDown") return;
-      return handle((doc) => doc.move(key === "ArrowUp" ? -1 : 1));
-    }
-
-    if (key === "Enter" && shiftKey) {
-      // The browser inserts the line break itself. From a mere selection, start
-      // editing first so that its default action lands in the node.
-      if (!editing) this.change((doc) => doc.startEdit(doc.selected));
-      return;
-    }
-
-    if (key === "Tab") {
-      return handle((doc) => {
-        if (shiftKey) doc.outdent();
-        else if (editing && !editing.text.trim()) doc.indent();
-        else doc.descend();
-      });
-    }
-
-    if (key === "Enter") {
-      return handle((doc) => {
-        if (editing && !editing.text.trim()) doc.finishEdit();
-        else doc.addSibling();
-      });
-    }
-
-    if (key === "ArrowUp" || key === "ArrowDown") {
-      // Inside multi-line text the arrows move the caret until it reaches the edge.
-      if (editing && !this.caretOnEdgeLine(key)) return;
-      return handle((doc) => doc.navigate(ARROWS[key]));
-    }
-
-    if (editing) {
-      const emptyLeaf = !editing.text && editing.children.length === 0;
-      if (key === "Escape" || (key === "Backspace" && emptyLeaf)) {
-        return handle((doc) => doc.finishEdit());
-      }
-      return;
-    }
-
-    if (key === " " || key === "F2") return handle((doc) => doc.startEdit(doc.selected));
-    if (key === "Backspace" || key === "Delete") return handle((doc) => doc.delete());
-    if (key === "ArrowLeft" || key === "ArrowRight") {
-      return handle((doc) => doc.navigate(ARROWS[key]));
-    }
+    const binding = findBinding(shortcutOf(event), {
+      doc: this.doc,
+      caretOnEdge: (direction) => this.caretOnEdgeLine(direction),
+    });
+    if (!binding) return;
+    if (!binding.keepDefault) event.preventDefault();
+    this.change(binding.command);
   }
 
   private listen() {
@@ -197,7 +141,7 @@ export class Editor {
 
     canvas.addEventListener("click", (event) => {
       const kind = addButton(event.target);
-      if (kind) this.change((doc) => (kind === "child" ? doc.addChild() : doc.addSibling()));
+      if (kind) this.change(kind === "child" ? commands.addChild : commands.addSibling);
     });
 
     canvas.addEventListener("dblclick", (event) => {
