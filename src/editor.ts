@@ -1,4 +1,4 @@
-import { serialize } from "./markdown";
+import { serialize, tidy } from "./markdown";
 import { addChild, addSibling, indent, locate, move, outdent, remove, type MindNode } from "./tree";
 import type { View } from "./view";
 
@@ -132,7 +132,7 @@ export class Editor {
     const node = this.node(this.editing);
     this.view.element(node.id)?.blur();
     this.editing = null;
-    node.text = node.text.trim();
+    node.text = tidy(node.text);
     const onlyNode = this.root.children.length === 1 && this.root.children[0] === node;
     if (!node.text && node.children.length === 0 && !onlyNode) {
       this.selected = remove(this.root, node.id)!;
@@ -208,6 +208,18 @@ export class Editor {
     this.render();
   }
 
+  private caretOnEdgeLine(key: "ArrowUp" | "ArrowDown"): boolean {
+    const el = this.view.element(this.editing!)!;
+    const caret = window.getSelection()!.getRangeAt(0);
+    const head = document.createRange();
+    head.selectNodeContents(el);
+    head.setEnd(caret.startContainer, caret.startOffset);
+    const before = head.toString();
+    // A trailing newline is the browser's placeholder for the caret.
+    const after = el.textContent!.slice(before.length).replace(/\n$/, "");
+    return !(key === "ArrowUp" ? before : after).includes("\n");
+  }
+
   private keydown(event: KeyboardEvent) {
     // Keys pressed during IME composition belong to the input method.
     if (event.isComposing || event.keyCode === 229) return;
@@ -240,22 +252,31 @@ export class Editor {
       return handle(() => this.restructure(() => move(this.root, this.selected, delta)));
     }
 
+    if (key === "Enter" && shiftKey) {
+      // The browser inserts the line break itself. From a mere selection, start
+      // editing first so that its default action lands in the node.
+      if (!editing) this.startEdit(this.selected);
+      return;
+    }
+
     if (key === "Tab") {
       return handle(() => {
         if (shiftKey) this.restructure(() => outdent(this.root, this.selected));
-        else if (editing && !editing.text) this.restructure(() => indent(this.root, this.selected));
+        else if (editing && !editing.text.trim()) this.restructure(() => indent(this.root, this.selected));
         else this.insert(addChild);
       });
     }
 
     if (key === "Enter") {
       return handle(() => {
-        if (editing && !editing.text) this.finishEdit();
+        if (editing && !editing.text.trim()) this.finishEdit();
         else this.insert(addSibling);
       });
     }
 
     if (key === "ArrowUp" || key === "ArrowDown") {
+      // Inside multi-line text the arrows move the caret until it reaches the edge.
+      if (editing && !this.caretOnEdgeLine(key)) return;
       return handle(() => {
         this.finishEdit();
         this.navigate(key);
@@ -290,7 +311,7 @@ export class Editor {
       const el = this.view.element(id)!;
       // Browsers leave a <br> behind when all text is erased, which adds a blank line.
       if (!el.textContent) el.replaceChildren();
-      this.node(id).text = el.textContent!.replace(/[\r\n]+/g, " ");
+      this.node(id).text = el.textContent!;
       this.render();
     });
 

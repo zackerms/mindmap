@@ -19,6 +19,7 @@ Use `Ctrl` instead of `⌘` on Windows and Linux.
 | Key                 | Action                                    |
 | ------------------- | ----------------------------------------- |
 | `Enter`             | New node on the same level                |
+| `Shift` `Enter`     | New line inside a node                    |
 | `Tab`               | New child (on a blank node: indent it)    |
 | `Shift` `Tab`       | Move up one level                         |
 | `Space` / `F2`      | Edit the selected node                    |
@@ -40,7 +41,8 @@ Drag the background or scroll to pan. Pinch, or scroll while holding `⌘`, to z
 - If another program changes the open file, it is reloaded when you return to the
   window. With unsaved changes you are warned before anything is overwritten.
 - A file containing more than a bullet list is opened but never overwritten.
-- Each node is a single line.
+- Extra lines of a node are written indented under its bullet. Blank lines inside
+  a node are dropped.
 
 The UI is available in English and Japanese and follows the browser language.
 

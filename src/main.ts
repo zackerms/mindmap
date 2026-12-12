@@ -1,7 +1,7 @@
 import { Editor } from "./editor";
 import { attachGestures } from "./gestures";
 import { messages, pickLocale } from "./i18n";
-import { parse, serialize } from "./markdown";
+import { isList, parse, serialize } from "./markdown";
 import { Session } from "./session";
 import "./style.css";
 import { createDoc } from "./tree";
@@ -114,7 +114,8 @@ for (const type of ["copy", "cut"] as const) {
 }
 document.addEventListener("paste", (event) => {
   const text = event.clipboardData?.getData("text/plain") ?? "";
-  if (editor.editing !== null && !text.trim().includes("\n")) return;
+  // Into a node being edited, only a list arrives as new nodes; prose stays text.
+  if (editor.editing !== null && !isList(text)) return;
   event.preventDefault();
   editor.paste(parse(text).nodes);
 });

@@ -15,6 +15,19 @@ describe("markdown", () => {
     expect(serialize(nodes)).toBe("- a\n  - b\n    - c\n- d\n");
   });
 
+  it("round-trips multi-line nodes, escaping lines that look like bullets", () => {
+    const text = "- a\n  second\n  \\- not a child\n  - child\n    more\n";
+    const { nodes, lossless } = parse(text);
+    expect(lossless).toBe(true);
+    expect(nodes[0].text).toBe("a\nsecond\n- not a child");
+    expect(serialize(nodes)).toBe(text);
+  });
+
+  it("reports loss for lines that cannot be written back as they were", () => {
+    expect(parse("- a\n\n  paragraph\n").lossless).toBe(false);
+    expect(parse("- a\n      code\n").lossless).toBe(false);
+  });
+
   it("keeps non-bullet lines as nodes and reports the loss", () => {
     const { nodes, lossless } = parse("# Title\n\n- a\n");
     expect(lossless).toBe(false);
