@@ -17,12 +17,15 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, className: strin
   return el;
 }
 
+const apple = /Mac|iPhone|iPad/.test(navigator.platform);
+const hint = apple ? t.hint : t.hint.replace("⌘", "Ctrl+").replace("⌥", "Alt+");
+
 const canvas = element("main", "canvas");
 const toolbar = element("header", "toolbar");
 const title = element("span", "title");
 const toast = element("div", "toast");
 toast.setAttribute("role", "status");
-document.body.append(canvas, toolbar, element("footer", "hint", t.hint), toast);
+document.body.append(canvas, toolbar, element("footer", "hint", hint), toast);
 
 let toastTimer = 0;
 function notify(message: string) {
