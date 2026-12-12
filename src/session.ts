@@ -22,7 +22,7 @@ export class Session {
   ) {}
 
   private get text() {
-    return serialize(this.editor().root.children);
+    return this.editor().doc.toMarkdown();
   }
 
   get dirty() {

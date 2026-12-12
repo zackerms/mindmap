@@ -1,10 +1,9 @@
 import { Editor } from "./editor";
 import { attachGestures } from "./view/gestures";
 import { messages, pickLocale } from "./i18n";
-import { isList, parse, serialize } from "./model/markdown";
+import { MindDocument } from "./model/document";
 import { Session } from "./session";
 import "./view/style.css";
-import { createDoc } from "./model/tree";
 import { View } from "./view/view";
 
 const locale = pickLocale(navigator.languages);
@@ -52,10 +51,15 @@ const view = new View(canvas, t.placeholder, { child: t.addChild, sibling: t.add
 attachGestures(view);
 
 const session: Session = new Session(() => editor, t, notify);
-const editor = new Editor(createDoc(), view, () => {
-  showTitle();
-  session.keepDraft();
-});
+const editor = new Editor(
+  new MindDocument(),
+  view,
+  () => {
+    showTitle();
+    session.keepDraft();
+  },
+  () => notify(t.copied),
+);
 
 const save = () =>
   run(async () => {
@@ -72,7 +76,7 @@ const buttons: [string, () => void][] = [
     t.copy,
     () =>
       run(async () => {
-        await navigator.clipboard.writeText(serialize(editor.root.children));
+        await navigator.clipboard.writeText(editor.doc.toMarkdown());
         notify(t.copied);
       }),
   ],
@@ -101,23 +105,6 @@ window.addEventListener("keydown", (event) => {
   if (!action) return;
   event.preventDefault();
   action();
-});
-
-// While text is being edited the browser's own clipboard behaviour applies.
-for (const type of ["copy", "cut"] as const) {
-  document.addEventListener(type, (event) => {
-    if (editor.editing !== null) return;
-    event.preventDefault();
-    event.clipboardData!.setData("text/plain", type === "cut" ? editor.cut() : editor.copy());
-    notify(t.copied);
-  });
-}
-document.addEventListener("paste", (event) => {
-  const text = event.clipboardData?.getData("text/plain") ?? "";
-  // Into a node being edited, only a list arrives as new nodes; prose stays text.
-  if (editor.editing !== null && !isList(text)) return;
-  event.preventDefault();
-  editor.paste(parse(text).nodes);
 });
 
 window.addEventListener("focus", () => run(() => session.refresh()));
