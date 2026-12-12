@@ -29,8 +29,9 @@ Use `Ctrl` instead of `⌘` on Windows and Linux.
 | `⌘` `Z` / `⇧` `⌘` `Z` | Undo / redo                             |
 | `⌘` `C` / `X` / `V` | Copy, cut or paste nodes as Markdown      |
 | `⌘` `O` / `⌘` `S`   | Open / save                               |
+| `⌘` `+` / `-` / `0` | Zoom in / out / reset                     |
 
-Drag the background or scroll to pan.
+Drag the background or scroll to pan. Pinch, or scroll while holding `⌘`, to zoom.
 
 ## Files
 

@@ -3,10 +3,15 @@ import type { MindNode } from "./tree";
 
 const SVG = "http://www.w3.org/2000/svg";
 const MARGIN = 64;
+const GRID = 24;
+const MIN_SCALE = 0.1;
+const MAX_SCALE = 4;
 
 /** Draws the tree on a pannable canvas, reusing one element per node. */
 export class View {
   boxes = new Map<number, Box>();
+  scale = 1;
+  onZoom = (_scale: number) => {};
   private world = document.createElement("div");
   private edges = document.createElementNS(SVG, "svg");
   private elements = new Map<number, HTMLElement>();
@@ -89,16 +94,35 @@ export class View {
   pan(dx: number, dy: number) {
     this.x += dx;
     this.y += dy;
+    this.apply();
+  }
+
+  /** Scales by a factor while the given viewport point stays where it is. */
+  zoom(factor: number, originX = this.canvas.clientWidth / 2, originY = this.canvas.clientHeight / 2) {
+    const scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, this.scale * factor));
+    const ratio = scale / this.scale;
+    this.x = originX - (originX - this.x) * ratio;
+    this.y = originY - (originY - this.y) * ratio;
+    this.scale = scale;
+    this.apply();
+    this.onZoom(scale);
+  }
+
+  private apply() {
     const [x, y] = [Math.round(this.x), Math.round(this.y)];
-    this.world.style.transform = `translate(${x}px, ${y}px)`;
-    // The dot grid moves with the map, giving a sense of distance.
+    this.world.style.transform = `translate(${x}px, ${y}px) scale(${this.scale})`;
+    // The dot grid follows the map to show distance and scale. It gets
+    // coarser when zoomed far out so the dots do not merge into a grey fill.
+    let step = GRID * this.scale;
+    while (step < GRID / 2) step *= 2;
+    this.canvas.style.backgroundSize = `${step}px ${step}px`;
     this.canvas.style.backgroundPosition = `${x}px ${y}px`;
   }
 
   /** Puts the start of the document at the left, vertically centred. */
   center() {
     const boxes = [...this.boxes.values()];
-    const bottom = Math.max(...boxes.map((box) => box.y + box.height));
+    const bottom = Math.max(...boxes.map((box) => box.y + box.height)) * this.scale;
     const x = Math.max(MARGIN, this.canvas.clientWidth * 0.2);
     const y = Math.max(MARGIN, (this.canvas.clientHeight - bottom) / 2);
     this.pan(x - this.x, y - this.y);
@@ -113,9 +137,10 @@ export class View {
       const overflow = start + size - (viewport - MARGIN);
       return overflow > 0 ? -Math.min(overflow, start - MARGIN) : 0;
     };
+    const { scale } = this;
     this.pan(
-      shift(box.x + this.x, box.width, this.canvas.clientWidth),
-      shift(box.y + this.y, box.height, this.canvas.clientHeight),
+      shift(box.x * scale + this.x, box.width * scale, this.canvas.clientWidth),
+      shift(box.y * scale + this.y, box.height * scale, this.canvas.clientHeight),
     );
   }
 }

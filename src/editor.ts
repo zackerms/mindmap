@@ -281,42 +281,20 @@ export class Editor {
       this.render();
     });
 
-    let drag: { x: number; y: number } | null = null;
     canvas.addEventListener("pointerdown", (event) => {
       const id = nodeId(event.target);
       if (id !== undefined && id === this.editing) return;
       event.preventDefault();
       this.finishEdit();
-      if (id === undefined) {
-        drag = { x: event.clientX, y: event.clientY };
-        canvas.setPointerCapture(event.pointerId);
-      } else if (locate(this.root, id)) {
+      if (id !== undefined && locate(this.root, id)) {
         this.selected = id;
         this.render();
       }
     });
-    canvas.addEventListener("pointermove", (event) => {
-      if (!drag) return;
-      this.view.pan(event.clientX - drag.x, event.clientY - drag.y);
-      drag = { x: event.clientX, y: event.clientY };
-    });
-    const release = () => (drag = null);
-    canvas.addEventListener("pointerup", release);
-    canvas.addEventListener("pointercancel", release);
 
     canvas.addEventListener("dblclick", (event) => {
       const id = nodeId(event.target);
       if (id !== undefined && id !== this.editing) this.startEdit(id);
     });
-
-    canvas.addEventListener(
-      "wheel",
-      (event) => {
-        if (event.ctrlKey) return; // pinch zoom stays with the browser
-        event.preventDefault();
-        this.view.pan(-event.deltaX, -event.deltaY);
-      },
-      { passive: false },
-    );
   }
 }

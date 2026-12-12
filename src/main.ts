@@ -1,4 +1,5 @@
 import { Editor } from "./editor";
+import { attachGestures } from "./gestures";
 import { messages, pickLocale } from "./i18n";
 import { parse, serialize } from "./markdown";
 import { Session } from "./session";
@@ -47,8 +48,11 @@ function showTitle() {
   title.title = session.dirty ? t.unsaved : "";
 }
 
+const view = new View(canvas, t.placeholder);
+attachGestures(view);
+
 const session: Session = new Session(() => editor, t, notify);
-const editor = new Editor(createDoc(), new View(canvas, t.placeholder), () => {
+const editor = new Editor(createDoc(), view, () => {
   showTitle();
   session.keepDraft();
 });
@@ -82,6 +86,22 @@ for (const [label, action] of buttons) {
   toolbar.append(button);
 }
 toolbar.append(title);
+
+const zoomLevel = element("button", "zoom", "100%");
+zoomLevel.type = "button";
+zoomLevel.title = t.resetZoom;
+zoomLevel.addEventListener("mousedown", (event) => event.preventDefault());
+zoomLevel.addEventListener("click", () => view.zoom(1 / view.scale));
+view.onZoom = (scale) => (zoomLevel.textContent = `${Math.round(scale * 100)}%`);
+document.body.append(zoomLevel);
+
+window.addEventListener("keydown", (event) => {
+  if (!(event.metaKey || event.ctrlKey) || event.altKey) return;
+  const factor = { "=": 1.2, "+": 1.2, "-": 1 / 1.2, "0": 1 / view.scale }[event.key];
+  if (factor === undefined) return;
+  event.preventDefault();
+  view.zoom(factor);
+});
 
 window.addEventListener("keydown", (event) => {
   if (!(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey) return;
