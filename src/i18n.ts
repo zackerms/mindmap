@@ -1,11 +1,35 @@
 const en = {
   placeholder: "Type something",
+  newFile: "New",
+  open: "Open",
+  save: "Save",
+  unsaved: "Unsaved changes",
+  saved: "Saved",
+  reloaded: "Reloaded changes from disk",
+  confirmDiscard: "You have unsaved changes. Repeat to discard them.",
+  confirmOverwrite: "The file changed on disk. Save again to overwrite it.",
+  changedOnDisk: "The file changed on disk and you have unsaved changes.",
+  notOnlyList: "This file has more than a list, so it will not be overwritten. Saving creates a new file.",
+  failed: "Could not access the file",
+  hint: "Enter sibling · Tab child · Shift+Tab outdent · Space edit · ⌥↑↓ reorder · ⌘Z undo",
 };
 
 export type Messages = typeof en;
 
 const ja: Messages = {
   placeholder: "入力する",
+  newFile: "新規",
+  open: "開く",
+  save: "保存",
+  unsaved: "未保存の変更があります",
+  saved: "保存しました",
+  reloaded: "ファイルの変更を読み込みました",
+  confirmDiscard: "未保存の変更があります。破棄するにはもう一度操作してください。",
+  confirmOverwrite: "ファイルが外部で変更されています。上書きするにはもう一度保存してください。",
+  changedOnDisk: "ファイルが外部で変更されましたが、未保存の変更があります。",
+  notOnlyList: "箇条書き以外を含むため、このファイルは上書きしません。保存すると別ファイルになります。",
+  failed: "ファイルにアクセスできませんでした",
+  hint: "Enter 同じ階層 · Tab 子 · Shift+Tab 一つ上へ · Space 編集 · ⌥↑↓ 並べ替え · ⌘Z 元に戻す",
 };
 
 const dictionaries = { en, ja };

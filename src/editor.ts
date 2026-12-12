@@ -41,6 +41,24 @@ export class Editor {
     if (serialize(root.children) === "-\n") this.startEdit(this.selected);
   }
 
+  /** Swaps in new content as an undoable step, keeping the selection in place. */
+  replace(root: MindNode) {
+    this.finishEdit();
+    this.checkpoint();
+    let node = root;
+    for (const index of this.path(this.selected)) {
+      node = node.children[Math.min(index, node.children.length - 1)] ?? node;
+    }
+    this.root = root;
+    this.selected = node === root ? root.children[0].id : node.id;
+    this.render();
+  }
+
+  private path(id: number): number[] {
+    const at = locate(this.root, id)!;
+    return at.parent === this.root ? [at.index] : [...this.path(at.parent.id), at.index];
+  }
+
   private node(id: number): MindNode {
     return locate(this.root, id)!.node;
   }
@@ -163,6 +181,8 @@ export class Editor {
   private keydown(event: KeyboardEvent) {
     // Keys pressed during IME composition belong to the input method.
     if (event.isComposing || event.keyCode === 229) return;
+    // Focused toolbar buttons keep their native keys.
+    if ((event.target as HTMLElement).closest("button")) return;
 
     const { key, shiftKey, altKey } = event;
     const command = event.metaKey || event.ctrlKey;

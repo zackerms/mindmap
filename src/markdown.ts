@@ -34,7 +34,8 @@ export function parse(markdown: string): Parsed {
 export function serialize(nodes: MindNode[], depth = 0): string {
   return nodes
     .map((node) => {
-      const line = `${"  ".repeat(depth)}-${node.text ? ` ${node.text}` : ""}\n`;
+      const text = node.text.trim();
+      const line = `${"  ".repeat(depth)}-${text ? ` ${text}` : ""}\n`;
       return line + serialize(node.children, depth + 1);
     })
     .join("");
