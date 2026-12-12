@@ -287,7 +287,10 @@ export class Editor {
     canvas.addEventListener("input", (event) => {
       const id = nodeId(event.target);
       if (id === undefined || id !== this.editing) return;
-      this.node(id).text = this.view.element(id)!.textContent!.replace(/[\r\n]+/g, " ");
+      const el = this.view.element(id)!;
+      // Browsers leave a <br> behind when all text is erased, which adds a blank line.
+      if (!el.textContent) el.replaceChildren();
+      this.node(id).text = el.textContent!.replace(/[\r\n]+/g, " ");
       this.render();
     });
 
