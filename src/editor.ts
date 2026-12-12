@@ -129,7 +129,7 @@ export class Editor {
       return handle((doc) => {
         if (shiftKey) doc.outdent();
         else if (editing && !editing.text.trim()) doc.indent();
-        else doc.addChild();
+        else doc.descend();
       });
     }
 

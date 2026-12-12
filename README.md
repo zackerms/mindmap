@@ -20,7 +20,8 @@ Use `Ctrl` instead of `⌘` on Windows and Linux.
 | ------------------- | ----------------------------------------- |
 | `Enter`             | New node on the same level                |
 | `Shift` `Enter`     | New line inside a node                    |
-| `Tab`               | New child (on a blank node: indent it)    |
+| `Tab`               | Go to the first child, or create one      |
+|                     | (on a blank node: indent it)              |
 | `Shift` `Tab`       | Move up one level                         |
 | `Space` / `F2`      | Edit the selected node                    |
 | `Esc`               | Stop editing                              |

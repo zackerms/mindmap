@@ -42,6 +42,17 @@ describe("MindDocument", () => {
     expect(doc.selected).toBe(b.id);
   });
 
+  it("descends to the first child, creating one only for a leaf", () => {
+    const doc = open("- a\n  - b\n  - c\n");
+    doc.descend();
+    expect(doc.toMarkdown()).toBe("- a\n  - b\n  - c\n");
+    expect(doc.node(doc.selected).text).toBe("b");
+    expect(doc.editing).toBeNull();
+    doc.descend();
+    expect(doc.editing).toBe(doc.selected);
+    expect(doc.node(doc.selected).text).toBe("");
+  });
+
   it("fills a blank document with a pasted list", () => {
     const doc = new MindDocument();
     doc.paste(parse("- x\n- y\n").nodes);

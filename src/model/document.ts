@@ -111,6 +111,13 @@ export class MindDocument {
     this.insert(addChild);
   }
 
+  /** Selects the first child, creating one only when there is none. */
+  descend() {
+    const child = this.node(this.selected).children[0];
+    if (child) this.select(child.id);
+    else this.addChild();
+  }
+
   indent() {
     this.restructure(() => indent(this.root, this.selected));
   }
