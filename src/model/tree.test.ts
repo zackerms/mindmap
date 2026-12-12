@@ -3,7 +3,7 @@ import { parse, serialize } from "./markdown";
 import { createDoc, indent, move, outdent, remove } from "./tree";
 
 function doc(text: string) {
-  return createDoc(parse(text).nodes);
+  return createDoc(parse(text));
 }
 
 describe("tree", () => {

@@ -15,7 +15,7 @@ const en = {
   confirmDiscard: "You have unsaved changes. Repeat to discard them.",
   confirmOverwrite: "The file changed on disk. Save again to overwrite it.",
   changedOnDisk: "The file changed on disk and you have unsaved changes.",
-  notOnlyList: "This file has more than a list, so it will not be overwritten. Saving creates a new file.",
+  notOnlyList: "Saving would break this file's layout, so it will not be overwritten. Saving creates a new file.",
   failed: "Could not access the file",
   hint: "Enter sibling · Shift+Enter new line · Tab child · Shift+Tab outdent · Space edit · ⌥↑↓ reorder · ⌘. fold · ⌘Z undo",
 };
@@ -39,7 +39,7 @@ const ja: Messages = {
   confirmDiscard: "未保存の変更があります。破棄するにはもう一度操作してください。",
   confirmOverwrite: "ファイルが外部で変更されています。上書きするにはもう一度保存してください。",
   changedOnDisk: "ファイルが外部で変更されましたが、未保存の変更があります。",
-  notOnlyList: "箇条書き以外を含むため、このファイルは上書きしません。保存すると別ファイルになります。",
+  notOnlyList: "このファイルは書き戻すと構造が崩れるため上書きしません。保存すると別ファイルになります。",
   failed: "ファイルにアクセスできませんでした",
   hint: "Enter 同じ階層 · Shift+Enter 改行 · Tab 子 · Shift+Tab 一つ上へ · Space 編集 · ⌥↑↓ 並べ替え · ⌘. 折りたたみ · ⌘Z 元に戻す",
 };

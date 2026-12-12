@@ -2,6 +2,8 @@ export interface MindNode {
   id: number;
   text: string;
   children: MindNode[];
+  /** On a top-level node, which of the file's lists it is written to. */
+  list?: number;
 }
 
 let lastId = 0;
@@ -36,6 +38,7 @@ export function addSibling(root: MindNode, id: number): MindNode | undefined {
   const at = locate(root, id);
   if (!at) return;
   const node = createNode();
+  node.list = at.node.list;
   at.parent.children.splice(at.index + 1, 0, node);
   return node;
 }
@@ -63,6 +66,7 @@ export function outdent(root: MindNode, id: number): boolean {
   if (!at || at.parent === root) return false;
   const up = locate(root, at.parent.id)!;
   at.parent.children.splice(at.index, 1);
+  at.node.list = up.node.list;
   up.parent.children.splice(up.index + 1, 0, at.node);
   return true;
 }
@@ -74,7 +78,10 @@ export function move(root: MindNode, id: number, delta: -1 | 1): boolean {
   const to = at.index + delta;
   const siblings = at.parent.children;
   if (to < 0 || to >= siblings.length) return false;
-  [siblings[at.index], siblings[to]] = [siblings[to], siblings[at.index]];
+  const other = siblings[to];
+  // Trading places also trades lists, which keeps the file in canvas order.
+  [at.node.list, other.list] = [other.list, at.node.list];
+  [siblings[at.index], siblings[to]] = [other, at.node];
   return true;
 }
 

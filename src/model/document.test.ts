@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { MindDocument } from "./document";
-import { parse } from "./markdown";
+import { parse, parseFile } from "./markdown";
 import { createDoc } from "./tree";
 
 function open(markdown: string) {
-  return new MindDocument(createDoc(parse(markdown).nodes));
+  return new MindDocument(createDoc(parse(markdown)));
 }
 
 describe("MindDocument", () => {
@@ -74,13 +74,28 @@ describe("MindDocument", () => {
   it("keeps folds when the content is replaced from outside", () => {
     const doc = open("- a\n  - b\n    - c\n");
     doc.toggleFold(doc.root.children[0].children[0].id);
-    doc.replace(createDoc(parse("- a\n  - b\n    - c2\n").nodes));
+    doc.replace(createDoc(parse("- a\n  - b\n    - c2\n")));
     expect(doc.visibleChildren(doc.root.children[0].children[0])).toEqual([]);
+  });
+
+  it("writes each top-level node into the list it belongs to", () => {
+    const { nodes, frame } = parseFile("# A\n- a\n\n# B\n- b\n");
+    const doc = new MindDocument(createDoc(nodes), frame);
+    doc.addSibling();
+    doc.setText("a2");
+    doc.finishEdit();
+    expect(doc.toMarkdown()).toBe("# A\n- a\n- a2\n\n# B\n- b\n");
+    doc.move(1);
+    expect(doc.toMarkdown()).toBe("# A\n- a\n- b\n\n# B\n- a2\n");
+    doc.delete();
+    expect(doc.toMarkdown()).toBe("# A\n- a\n- b\n\n# B\n");
+    doc.undo();
+    expect(doc.toMarkdown()).toBe("# A\n- a\n- b\n\n# B\n- a2\n");
   });
 
   it("fills a blank document with a pasted list", () => {
     const doc = new MindDocument();
-    doc.paste(parse("- x\n- y\n").nodes);
+    doc.paste(parse("- x\n- y\n"));
     expect(doc.toMarkdown()).toBe("- x\n- y\n");
   });
 });

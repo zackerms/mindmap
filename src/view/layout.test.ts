@@ -5,7 +5,7 @@ import { createDoc } from "../model/tree";
 
 describe("layout", () => {
   it("centres a parent on its children and stacks separate trees", () => {
-    const root = createDoc(parse("- a\n  - b\n  - c\n- d\n").nodes);
+    const root = createDoc(parse("- a\n  - b\n  - c\n- d\n"));
     const [a, d] = root.children;
     const [b, c] = a.children;
     const boxes = layout(root, () => ({ width: 100, height: 20 }));
@@ -17,7 +17,7 @@ describe("layout", () => {
   });
 
   it("starts every depth at one x, past the widest node before it", () => {
-    const root = createDoc(parse("- a\n  - wide\n    - b\n  - c\n    - d\n").nodes);
+    const root = createDoc(parse("- a\n  - wide\n    - b\n  - c\n    - d\n"));
     const [wide, c] = root.children[0].children;
     const boxes = layout(root, (node) => ({ width: node.text.length * 100, height: 20 }));
     const x = (id: number) => boxes.get(id)!.x;

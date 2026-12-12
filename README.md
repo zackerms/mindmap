@@ -43,7 +43,10 @@ Drag the background or scroll to pan. Pinch, or scroll while holding `⌘`, to z
 - Chrome and Edge save back to the file you opened. Other browsers download a copy.
 - If another program changes the open file, it is reloaded when you return to the
   window. With unsaved changes you are warned before anything is overwritten.
-- A file containing more than a bullet list is opened but never overwritten.
+- A file may hold several lists among headings, paragraphs and code. Each list
+  becomes its own tree, and saving leaves all other text as it was.
+- A layout that cannot be written back, such as a paragraph inside a list item,
+  is opened but never overwritten.
 - Extra lines of a node are written indented under its bullet. Blank lines inside
   a node are dropped.
 

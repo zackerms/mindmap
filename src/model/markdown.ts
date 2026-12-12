@@ -4,46 +4,151 @@ const BULLET = /^([ \t]*)[-*+](?:[ \t]+(.*))?$/;
 // A continuation line that looks like a bullet is escaped with a backslash.
 const NEEDS_ESCAPE = /^(?=\\*[-*+](?:[ \t]|$))/;
 const ESCAPED = /^\\(?=\\*[-*+](?:[ \t]|$))/;
+// "- - -" and "* * *" are horizontal rules, not list items.
+const RULE = /^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/;
+const FENCE = /^ {0,3}(```|~~~)/;
 
-export interface Parsed {
+/** Reads every non-blank line as a node, for text that is pasted in. */
+export function parse(markdown: string): MindNode[] {
+  const nodes: MindNode[] = [];
+  const list = new ListBuilder(nodes);
+  for (const line of toLines(markdown)) {
+    if (line.trim() === "") list.blank();
+    else list.add(line, BULLET.exec(line));
+  }
+  return nodes;
+}
+
+/** Everything in a file that is not a list, to be written back as it was. */
+export interface Frame {
+  /** The text before, between and after the lists: one more than there are lists. */
+  texts: string[];
+  eol: "\n" | "\r\n";
+}
+
+export const PLAIN: Frame = { texts: ["", ""], eol: "\n" };
+
+export interface ParsedFile {
   nodes: MindNode[];
-  /**
-   * False when the text holds more than a bullet list. Such lines still become
-   * nodes, but writing the result back would change the original file.
-   */
+  frame: Frame;
+  /** False when saving would change how the file is structured. */
   lossless: boolean;
 }
 
-export function parse(markdown: string): Parsed {
+/** Reads the lists of a Markdown file and keeps the rest of it aside. */
+export function parseFile(markdown: string): ParsedFile {
   const nodes: MindNode[] = [];
-  const stack: { indent: number; node: MindNode }[] = [];
+  const texts: string[] = [];
+  let text = "";
+  let blanks = "";
+  let fence: string | null = null;
+  let list: ListBuilder | null = null;
   let lossless = true;
-  // The bullet that an indented line right below would continue.
-  let open: { indent: number; node: MindNode } | null = null;
 
-  for (const line of markdown.replace(/^﻿/, "").split(/\r?\n/)) {
+  for (const [index, line] of toLines(markdown).entries()) {
+    if (fence) {
+      text += `${line}\n`;
+      if (line.trim().startsWith(fence)) fence = null;
+      continue;
+    }
     if (line.trim() === "") {
-      open = null;
+      blanks += `${line}\n`;
+      list?.blank();
       continue;
     }
-    const bullet = BULLET.exec(line);
-    const indent = width(bullet ? bullet[1] : /^[ \t]*/.exec(line)![0]);
-    if (!bullet && open && indent > open.indent) {
-      // Saving writes exactly two spaces, so other depths would not survive.
-      if (indent !== open.indent + 2) lossless = false;
-      open.node.text += `\n${line.trim().replace(ESCAPED, "")}`;
-      continue;
-    }
-    if (!bullet) lossless = false;
 
-    const node = createNode((bullet ? (bullet[2] ?? "") : line).trim());
-    while (stack.length > 0 && stack[stack.length - 1].indent >= indent) stack.pop();
-    (stack[stack.length - 1]?.node.children ?? nodes).push(node);
-    stack.push({ indent, node });
-    open = bullet ? { indent, node } : null;
+    const indent = indentOf(line);
+    // Four spaces outside a list make a code block.
+    const bullet = RULE.test(line) || (!list && indent >= 4) ? null : BULLET.exec(line);
+    if (bullet) {
+      // A blank line before an unindented bullet separates two lists.
+      if (!list || (blanks && indent === 0)) {
+        if (indent > 0) lossless = false;
+        texts.push(text + blanks);
+        text = "";
+        list = new ListBuilder(nodes, texts.length - 1);
+      }
+      blanks = "";
+      list.add(line, bullet);
+    } else if (list?.continues(indent)) {
+      list.add(line, null);
+    } else {
+      // Indented text under a list item belongs to it, but a node cannot hold it.
+      if (list && indent > 0) lossless = false;
+      list = null;
+      text += `${blanks}${line}\n`;
+      blanks = "";
+      const opening = index === 0 && line === "---" ? "---" : FENCE.exec(line)?.[1];
+      if (opening) fence = opening;
+    }
   }
 
-  return { nodes, lossless };
+  text += blanks;
+  if (texts.length === 0) {
+    // No list yet: the first one will go after the existing text.
+    texts.push(text && !text.endsWith("\n\n") ? `${text}\n` : text);
+    text = "";
+  }
+  texts.push(text);
+  const eol = markdown.includes("\r\n") ? "\r\n" : "\n";
+  return { nodes, frame: { texts, eol }, lossless };
+}
+
+/** Puts the lists back between the text of their file. */
+export function compose(nodes: MindNode[], { texts, eol }: Frame): string {
+  const last = texts.length - 2;
+  const lists = texts
+    .slice(0, -1)
+    .map((text, list) => text + serialize(nodes.filter((n) => Math.min(n.list ?? 0, last) === list)));
+  const result = lists.join("") + texts[texts.length - 1];
+  return eol === "\n" ? result : result.replaceAll("\n", eol);
+}
+
+/** Turns bullet lines and their continuations into a tree. */
+class ListBuilder {
+  private stack: { indent: number; node: MindNode }[] = [];
+  /** The bullet that an indented line right below would continue. */
+  private open: { indent: number; node: MindNode } | null = null;
+
+  constructor(
+    private nodes: MindNode[],
+    private list?: number,
+  ) {}
+
+  blank() {
+    this.open = null;
+  }
+
+  /** Whether a line indented this far is written back exactly as it is. */
+  continues(indent: number): boolean {
+    return this.open !== null && indent === this.open.indent + 2;
+  }
+
+  add(line: string, bullet: RegExpExecArray | null) {
+    const indent = indentOf(line);
+    if (!bullet && this.open && indent > this.open.indent) {
+      this.open.node.text += `\n${line.trim().replace(ESCAPED, "")}`;
+      return;
+    }
+    const node = createNode((bullet ? (bullet[2] ?? "") : line).trim());
+    const { stack } = this;
+    while (stack.length > 0 && stack[stack.length - 1].indent >= indent) stack.pop();
+    const parent = stack[stack.length - 1]?.node;
+    if (!parent) node.list = this.list;
+    (parent?.children ?? this.nodes).push(node);
+    stack.push({ indent, node });
+    this.open = bullet ? { indent, node } : null;
+  }
+}
+
+function toLines(markdown: string): string[] {
+  const lines = markdown.replace(/^\uFEFF/, "").split(/\r?\n/);
+  if (lines.at(-1) === "") lines.pop();
+  return lines;
+}
+
+function indentOf(line: string): number {
+  return width(/^[ \t]*/.exec(line)![0]);
 }
 
 export function isList(text: string): boolean {

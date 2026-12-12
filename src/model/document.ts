@@ -1,4 +1,4 @@
-import { serialize, tidy } from "./markdown";
+import { compose, PLAIN, serialize, tidy, type Frame } from "./markdown";
 import {
   addChild,
   addSibling,
@@ -13,6 +13,7 @@ import {
 
 interface Snapshot {
   root: MindNode;
+  frame: Frame;
   selected: number;
 }
 
@@ -26,6 +27,7 @@ const HISTORY_LIMIT = 200;
  */
 export class MindDocument {
   root!: MindNode;
+  private frame!: Frame;
   selected!: number;
   editing: number | null = null;
   /** Nodes whose children are hidden. A matter of viewing, so never saved. */
@@ -34,13 +36,14 @@ export class MindDocument {
   private future: Snapshot[] = [];
   private textAtEditStart = "";
 
-  constructor(root: MindNode = createDoc()) {
-    this.load(root);
+  constructor(root: MindNode = createDoc(), frame: Frame = PLAIN) {
+    this.load(root, frame);
   }
 
   /** Starts over with another tree and an empty history. */
-  load(root: MindNode) {
+  load(root: MindNode, frame: Frame = PLAIN) {
     this.root = root;
+    this.frame = frame;
     this.selected = root.children[0].id;
     this.editing = null;
     this.collapsed.clear();
@@ -60,8 +63,9 @@ export class MindDocument {
     return this.editing === null ? null : this.node(this.editing);
   }
 
+  /** Whether the map holds nothing but one empty node. */
   get isBlank(): boolean {
-    return this.toMarkdown() === "-\n";
+    return serialize(this.root.children) === "-\n";
   }
 
   /** The children currently on screen. */
@@ -74,8 +78,9 @@ export class MindDocument {
     return this.editing !== null && this.node(this.editing).text !== this.textAtEditStart;
   }
 
+  /** The whole file: the map, inside whatever else its file holds. */
   toMarkdown(): string {
-    return serialize(this.root.children);
+    return compose(this.root.children, this.frame);
   }
 
   select(id: number) {
@@ -115,7 +120,7 @@ export class MindDocument {
     }
     // An edit that changed nothing must not leave an undo step behind.
     const previous = this.past.at(-1);
-    if (previous && serialize(previous.root.children) === this.toMarkdown()) {
+    if (previous && serialize(previous.root.children) === serialize(this.root.children)) {
       this.past.pop();
       this.selected = previous.selected;
     }
@@ -170,14 +175,16 @@ export class MindDocument {
     if (nodes.length === 0) return;
     this.finishEdit();
     this.checkpoint();
-    if (this.isBlank) this.root.children = nodes;
-    else this.node(this.selected).children.push(...nodes);
+    if (this.isBlank) {
+      for (const node of nodes) node.list = this.root.children[0].list;
+      this.root.children = nodes;
+    } else this.node(this.selected).children.push(...nodes);
     this.selected = nodes[0].id;
     this.unfoldAbove(this.selected);
   }
 
   /** Swaps in new content as an undoable step, keeping the selection in place. */
-  replace(root: MindNode) {
+  replace(root: MindNode, frame: Frame = PLAIN) {
     this.finishEdit();
     this.checkpoint();
     // New content means new ids, so folds are matched by position and text.
@@ -189,6 +196,7 @@ export class MindDocument {
       node = node.children[Math.min(index, node.children.length - 1)] ?? node;
     }
     this.root = root;
+    this.frame = frame;
     this.selected = node === root ? root.children[0].id : node.id;
     this.collapsed.clear();
     for (const { path, text } of folds) {
@@ -244,7 +252,7 @@ export class MindDocument {
   }
 
   private snapshot(): Snapshot {
-    return { root: structuredClone(this.root), selected: this.selected };
+    return { root: structuredClone(this.root), frame: this.frame, selected: this.selected };
   }
 
   /** Records the current state as an undo step. Call before mutating. */
@@ -284,6 +292,7 @@ export class MindDocument {
     if (!target) return;
     to.push(this.snapshot());
     this.root = target.root;
+    this.frame = target.frame;
     this.selected = target.selected;
     this.unfoldAbove(this.selected);
   }

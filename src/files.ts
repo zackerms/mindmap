@@ -1,6 +1,6 @@
 import type { Editor } from "./editor";
 import type { Messages } from "./i18n";
-import { parse, serialize } from "./model/markdown";
+import { compose, parse, parseFile, PLAIN } from "./model/markdown";
 import { createDoc } from "./model/tree";
 
 /*
@@ -71,6 +71,17 @@ function download(name: string, text: string) {
 const DRAFT = "mindmap.draft";
 const BLANK = "-\n";
 
+/**
+ * The map and surroundings in a file's text. A layout that could not be written
+ * back is read line by line instead, to be saved elsewhere.
+ */
+function read(text: string) {
+  const { nodes, frame, lossless } = parseFile(text);
+  return lossless
+    ? { root: createDoc(nodes), frame, lossless }
+    : { root: createDoc(parse(text)), frame: PLAIN, lossless };
+}
+
 /** Ties the document in the editor to a local file and a recovery draft. */
 export class Session {
   name = "untitled.md";
@@ -98,7 +109,8 @@ export class Session {
     const stored = sessionStorage.getItem(DRAFT) ?? localStorage.getItem(DRAFT);
     const draft = stored ? (JSON.parse(stored) as { name: string; text: string; saved: string }) : null;
     if (draft) ({ name: this.name, saved: this.saved } = draft);
-    this.editor().load(createDoc(parse(draft?.text ?? "").nodes));
+    const { root, frame } = read(draft?.text ?? "");
+    this.editor().load(root, frame);
   }
 
   keepDraft() {
@@ -132,14 +144,13 @@ export class Session {
     if (!this.mayDiscard()) return;
     const picked = await pickOpen();
     if (!picked) return;
-    const { nodes, lossless } = parse(await picked.file.text());
+    const { root, frame, lossless } = read(await picked.file.text());
     this.name = picked.file.name;
     this.handle = picked.handle;
     this.modified = picked.file.lastModified;
-    const root = createDoc(nodes);
-    this.saved = serialize(root.children);
+    this.saved = compose(root.children, frame);
     if (!lossless) this.detach();
-    this.editor().load(root);
+    this.editor().load(root, frame);
   }
 
   /** Stops writing to a file whose other content saving would destroy. */
@@ -181,14 +192,13 @@ export class Session {
     if (file.lastModified === this.modified) return;
     if (this.dirty) return this.notify(this.t.changedOnDisk);
 
-    const { nodes, lossless } = parse(await file.text());
+    const { root, frame, lossless } = read(await file.text());
     this.modified = file.lastModified;
-    const root = createDoc(nodes);
-    const text = serialize(root.children);
+    const text = compose(root.children, frame);
     if (text === this.saved) return;
     this.saved = text;
     if (!lossless) this.detach();
     else this.notify(this.t.reloaded);
-    this.editor().replace(root);
+    this.editor().replace(root, frame);
   }
 }

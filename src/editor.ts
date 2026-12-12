@@ -1,7 +1,7 @@
 import { commands } from "./commands";
 import { findBinding, shortcutOf } from "./keymap";
 import type { MindDocument } from "./model/document";
-import { isList, parse } from "./model/markdown";
+import { isList, parse, type Frame } from "./model/markdown";
 import type { MindNode } from "./model/tree";
 import type { View } from "./view/view";
 
@@ -24,16 +24,16 @@ export class Editor {
     this.listen();
   }
 
-  load(root: MindNode) {
-    this.doc.load(root);
+  load(root: MindNode, frame?: Frame) {
+    this.doc.load(root, frame);
     this.render();
     this.view.center();
     // A blank document is ready to type into.
     if (this.doc.isBlank) this.change((doc) => doc.startEdit(doc.selected));
   }
 
-  replace(root: MindNode) {
-    this.change((doc) => doc.replace(root));
+  replace(root: MindNode, frame?: Frame) {
+    this.change((doc) => doc.replace(root, frame));
   }
 
   finishEdit() {
@@ -185,7 +185,7 @@ export class Editor {
       // Into a node being edited, only a list arrives as new nodes; prose stays text.
       if (this.doc.editing !== null && !isList(text)) return;
       event.preventDefault();
-      this.change((doc) => doc.paste(parse(text).nodes));
+      this.change((doc) => doc.paste(parse(text)));
     });
   }
 }
