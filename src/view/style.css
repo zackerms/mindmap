@@ -261,3 +261,29 @@ body {
   background: color-mix(in srgb, var(--accent) 10%, transparent);
   pointer-events: none;
 }
+
+.canvas.dragging,
+.canvas.dragging .node {
+  cursor: grabbing;
+}
+
+.node.drop-target {
+  outline: 2px dashed var(--accent);
+  outline-offset: 1px;
+}
+
+.ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  max-width: 240px;
+  overflow: hidden;
+  padding: 3px 10px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--surface);
+  font-size: 13px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}

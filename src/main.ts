@@ -4,6 +4,7 @@ import { messages, pickLocale } from "./i18n";
 import { MindDocument } from "./model/document";
 import { attachGestures } from "./view/gestures";
 import { attachMarquee } from "./view/marquee";
+import { attachDrag } from "./view/drag";
 import { attachContextMenu } from "./view/menu";
 import { renderPng } from "./view/png";
 import "./view/style.css";
@@ -65,6 +66,10 @@ const editor = new Editor(
 );
 
 attachMarquee(view, (ids) => editor.selectRange(ids));
+attachDrag(view, {
+  canDrop: (source, target) => editor.canMove(source, target),
+  drop: (source, target) => editor.moveUnder(source, target),
+});
 
 attachContextMenu(canvas, (target) => {
   const { doc } = editor;

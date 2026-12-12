@@ -40,6 +40,7 @@ sibling.
 Right-click the canvas to start another map in the same file.
 Hold `Shift` and drag to select a range. Right-click to copy the range, a branch
 or everything as Markdown or PNG.
+Drag a node onto another to make it a child of that one.
 Drag the background or scroll to pan. Pinch, or scroll while holding `⌘`, to zoom.
 
 ## Files

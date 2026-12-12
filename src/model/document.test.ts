@@ -135,6 +135,16 @@ describe("MindDocument", () => {
     expect(doc.toMarkdown()).toBe("- a\n\n- a\n");
   });
 
+  it("moves a node under another, but never into its own branch", () => {
+    const doc = open("- a\n  - b\n- c\n");
+    const [a, c] = doc.root.children;
+    expect(doc.canMove(a.id, a.children[0].id)).toBe(false);
+    doc.moveUnder(a.id, c.id);
+    expect(doc.toMarkdown()).toBe("- c\n  - a\n    - b\n");
+    doc.undo();
+    expect(doc.toMarkdown()).toBe("- a\n  - b\n- c\n");
+  });
+
   it("fills a blank document with a pasted list", () => {
     const doc = new MindDocument();
     doc.paste(parse("- x\n- y\n"));

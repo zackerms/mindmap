@@ -222,6 +222,34 @@ export class MindDocument {
     return text;
   }
 
+  /** Whether a node, or the range it is part of, may become a child of another. */
+  canMove(id: number, target: number): boolean {
+    return this.movedWith(id).every((node) => !flatten(node).includes(target));
+  }
+
+  /** Gives a node, or the whole range it is part of, a new parent. */
+  moveUnder(id: number, target: number) {
+    this.finishEdit();
+    if (!this.has(id) || !this.has(target) || !this.canMove(id, target)) return;
+    const ids = this.movedWith(id).map((node) => node.id);
+    this.checkpoint();
+    const parent = this.node(target);
+    for (const moved of ids) {
+      const at = locate(this.root, moved)!;
+      at.parent.children.splice(at.index, 1);
+      parent.children.push(at.node);
+    }
+    this.collapsed.delete(target);
+    this.selected = ids[0];
+    this.unfoldAbove(this.selected);
+  }
+
+  /** The nodes that travel when one is dragged. */
+  private movedWith(id: number): MindNode[] {
+    if (!this.range.has(id)) return [this.node(id)];
+    return this.pick("range").map((node) => this.node(node.id));
+  }
+
   /**
    * Puts a list into the map. It becomes a map of its own, except while a node is
    * being edited: then it goes under that node, or takes its place if blank.

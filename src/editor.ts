@@ -40,6 +40,15 @@ export class Editor {
     this.change(commands.addMap);
   }
 
+  canMove(id: number, target: number): boolean {
+    return this.doc.canMove(id, target);
+  }
+
+  moveUnder(id: number, target: number) {
+    this.pointing = false;
+    this.change((doc) => doc.moveUnder(id, target));
+  }
+
   selectRange(ids: number[]) {
     this.pointing = false;
     this.change((doc) => doc.setRange(ids));
@@ -157,9 +166,12 @@ export class Editor {
       // Keeps focus on the node; the click that follows does the work.
       if (button(event.target)) return event.preventDefault();
       const id = nodeId(event.target);
-      // The menu button must not undo a range it is about to act on.
       const secondary = event.button !== 0 || event.ctrlKey;
-      if (secondary && id !== undefined && this.doc.range.has(id)) return;
+      // A press on the range keeps it, to drag it or open its menu. A plain
+      // click still selects the one node, once it is clear it was not a drag.
+      if (id !== undefined && this.doc.range.has(id) && !event.shiftKey) {
+        return event.preventDefault();
+      }
       // Shift starts a range, which is reported separately.
       if (event.shiftKey && id !== this.doc.editing) {
         event.preventDefault();
@@ -176,6 +188,11 @@ export class Editor {
     });
 
     canvas.addEventListener("click", (event) => {
+      const id = nodeId(event.target);
+      if (id !== undefined && this.doc.range.has(id) && !event.shiftKey) {
+        this.pointing = true;
+        return this.change((doc) => doc.select(id));
+      }
       const data = button(event.target);
       if (!data) return;
       this.pointing = true;
