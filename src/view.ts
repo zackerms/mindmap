@@ -61,12 +61,13 @@ export class View {
     return button;
   }
 
-  /** Places the add buttons to the right of and below a node. */
+  /** Places the add buttons to the right of and below a node. Roots get no sibling button. */
   showActions(id: number) {
-    const { x, y, width, height } = this.boxes.get(id)!;
+    const { x, y, width, height, depth } = this.boxes.get(id)!;
     this.addChild.style.transform = `translate(${x + width + 18}px, ${y + height / 2}px)`;
     this.addSibling.style.transform = `translate(${x + width / 2}px, ${y + height + 8}px)`;
-    this.addChild.hidden = this.addSibling.hidden = false;
+    this.addChild.hidden = false;
+    this.addSibling.hidden = depth === 0;
   }
 
   hideActions() {
