@@ -1,6 +1,6 @@
-import { serialize, tidy } from "./markdown";
-import { addChild, addSibling, indent, locate, move, outdent, remove, type MindNode } from "./tree";
-import type { View } from "./view";
+import { serialize, tidy } from "./model/markdown";
+import { addChild, addSibling, indent, locate, move, outdent, remove, type MindNode } from "./model/tree";
+import type { View } from "./view/view";
 
 interface Snapshot {
   root: MindNode;

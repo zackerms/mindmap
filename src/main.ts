@@ -1,11 +1,11 @@
 import { Editor } from "./editor";
-import { attachGestures } from "./gestures";
+import { attachGestures } from "./view/gestures";
 import { messages, pickLocale } from "./i18n";
-import { isList, parse, serialize } from "./markdown";
+import { isList, parse, serialize } from "./model/markdown";
 import { Session } from "./session";
-import "./style.css";
-import { createDoc } from "./tree";
-import { View } from "./view";
+import "./view/style.css";
+import { createDoc } from "./model/tree";
+import { View } from "./view/view";
 
 const locale = pickLocale(navigator.languages);
 const t = messages(locale);

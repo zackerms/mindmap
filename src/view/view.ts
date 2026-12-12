@@ -1,5 +1,5 @@
 import { layout, type Box } from "./layout";
-import type { MindNode } from "./tree";
+import type { MindNode } from "../model/tree";
 
 const SVG = "http://www.w3.org/2000/svg";
 const MARGIN = 64;

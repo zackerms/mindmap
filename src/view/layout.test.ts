@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { layout } from "./layout";
-import { parse } from "./markdown";
-import { createDoc } from "./tree";
+import { parse } from "../model/markdown";
+import { createDoc } from "../model/tree";
 
 describe("layout", () => {
   it("centres a parent on its children and stacks separate trees", () => {

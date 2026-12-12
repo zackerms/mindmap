@@ -1,8 +1,8 @@
 import type { Editor } from "./editor";
 import { download, pickOpen, pickSave, write } from "./files";
 import type { Messages } from "./i18n";
-import { parse, serialize } from "./markdown";
-import { createDoc } from "./tree";
+import { parse, serialize } from "./model/markdown";
+import { createDoc } from "./model/tree";
 
 const DRAFT = "mindmap.draft";
 const BLANK = "-\n";

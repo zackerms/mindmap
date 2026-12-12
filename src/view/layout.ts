@@ -1,4 +1,4 @@
-import type { MindNode } from "./tree";
+import type { MindNode } from "../model/tree";
 
 export interface Size {
   width: number;
