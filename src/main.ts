@@ -56,7 +56,12 @@ const listRecentFiles = async () => {
       hour: "numeric",
       minute: "2-digit",
     }),
-    run: () => run(() => session.openRecent(handle)),
+    run: () => {
+      const openIt = () => run(() => session.openRecent(handle));
+      if (!session.dirty) return openIt();
+      // Asked in place: reopening the list to repeat the choice takes too long.
+      menu.open(left, bottom + 6, [{ label: t.discardAndOpen, detail: handle.name, run: openIt }]);
+    },
   }));
   menu.open(left, bottom + 6, items);
 };

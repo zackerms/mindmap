@@ -157,9 +157,9 @@ export class Session {
     return this.handle ? listRecentExcept(this.handle) : listRecent();
   }
 
+  /** Unsaved work is dropped, so the caller has to have asked first. */
   async openRecent(handle: FileSystemFileHandle) {
     this.editor().finishEdit();
-    if (!this.mayDiscard()) return;
     // A handle from an earlier visit needs the user's permission again. Asking
     // to write as well spares a second prompt when saving.
     const access = { mode: "readwrite" } as const;
