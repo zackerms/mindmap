@@ -1,3 +1,4 @@
+import { keepHandle, takeDraft, writeDraft } from "./drafts";
 import type { Editor } from "./editor";
 import type { Messages } from "./i18n";
 import { compose, parse, parseFile, PLAIN } from "./model/markdown";
@@ -60,6 +61,21 @@ async function pickSave(suggestedName: string): Promise<FileSystemFileHandle | u
   }
 }
 
+const ACCESS = { mode: "readwrite" } as const;
+
+async function hasAccess(handle: FileSystemFileHandle) {
+  const state = await handle.queryPermission?.(ACCESS);
+  return !state || state === "granted";
+}
+
+/**
+ * A handle from an earlier page load needs the user's permission again. Asking
+ * to write as well spares a second prompt when saving.
+ */
+async function askAccess(handle: FileSystemFileHandle) {
+  return (await hasAccess(handle)) || (await handle.requestPermission!(ACCESS)) === "granted";
+}
+
 async function write(handle: FileSystemFileHandle, text: string) {
   const stream = await handle.createWritable();
   await stream.write(text);
@@ -74,7 +90,6 @@ function download(name: string, text: string) {
   URL.revokeObjectURL(link.href);
 }
 
-const DRAFT = "mindmap.draft";
 const BLANK = "-\n";
 
 /**
@@ -91,6 +106,8 @@ function read(text: string) {
 /** Ties the document in the editor to a local file and a recovery draft. */
 export class Session {
   name = "untitled.md";
+  /** Names this tab's draft; unset until it is restored. */
+  private id?: string;
   private handle?: FileSystemFileHandle;
   private modified = 0;
   private saved = BLANK;
@@ -110,23 +127,27 @@ export class Session {
     return this.text !== this.saved;
   }
 
-  /** The draft survives reloads. The file handle does not, so saving asks again. */
-  restore() {
-    const stored = sessionStorage.getItem(DRAFT) ?? localStorage.getItem(DRAFT);
-    const draft = stored ? (JSON.parse(stored) as { name: string; text: string; saved: string }) : null;
-    if (draft) ({ name: this.name, saved: this.saved } = draft);
+  /** The draft and the file handle survive reloads; write permission may not. */
+  async restore() {
+    const { id, draft, handle } = await takeDraft();
+    this.id = id;
+    this.handle = handle;
+    if (draft) ({ name: this.name, saved: this.saved, modified: this.modified = 0 } = draft);
     const { root, frame } = read(draft?.text ?? "");
     this.editor().load(root, frame);
+    await this.refresh();
   }
 
   keepDraft() {
-    const draft = JSON.stringify({ name: this.name, text: this.text, saved: this.saved });
-    try {
-      sessionStorage.setItem(DRAFT, draft);
-      localStorage.setItem(DRAFT, draft);
-    } catch {
-      // Storage can be full or blocked; editing must keep working.
-    }
+    if (!this.id) return;
+    const { id, name, text, saved, modified } = this;
+    writeDraft({ id, name, text, saved, modified, linked: !!this.handle, at: Date.now() });
+  }
+
+  private link(handle: FileSystemFileHandle | undefined) {
+    this.handle = handle;
+    // Without it the next page load only has to ask where to save.
+    if (this.id) keepHandle(this.id, handle).catch((error) => console.warn(error));
   }
 
   /** Unsaved work is dropped only when the same action is repeated. */
@@ -139,7 +160,7 @@ export class Session {
 
   blank() {
     if (!this.mayDiscard()) return;
-    this.handle = undefined;
+    this.link(undefined);
     this.name = "untitled.md";
     this.saved = BLANK;
     this.editor().load(createDoc());
@@ -160,13 +181,7 @@ export class Session {
   /** Unsaved work is dropped, so the caller has to have asked first. */
   async openRecent(handle: FileSystemFileHandle) {
     this.editor().finishEdit();
-    // A handle from an earlier visit needs the user's permission again. Asking
-    // to write as well spares a second prompt when saving.
-    const access = { mode: "readwrite" } as const;
-    const state = await handle.queryPermission?.(access);
-    if (state && state !== "granted") {
-      if ((await handle.requestPermission!(access)) !== "granted") return;
-    }
+    if (!(await askAccess(handle))) return;
     let file: File;
     try {
       file = await handle.getFile();
@@ -181,7 +196,7 @@ export class Session {
   private async show({ file, handle }: Picked) {
     const { root, frame, lossless } = read(await file.text());
     this.name = file.name;
-    this.handle = handle;
+    this.link(handle);
     this.modified = file.lastModified;
     if (handle) this.remember(handle);
     this.saved = compose(root.children, frame);
@@ -196,7 +211,7 @@ export class Session {
 
   /** Stops writing to a file whose other content saving would destroy. */
   private detach() {
-    this.handle = undefined;
+    this.link(undefined);
     this.name = this.name.replace(/(\.\w+)?$/, ".mindmap.md");
     this.notify(this.t.notOnlyList);
   }
@@ -204,15 +219,18 @@ export class Session {
   async save() {
     const text = this.text;
     if (this.handle) {
+      if (!(await askAccess(this.handle))) return;
       const { lastModified } = await this.handle.getFile();
       if (lastModified !== this.modified) {
         this.modified = lastModified;
+        this.keepDraft();
         return this.notify(this.t.confirmOverwrite);
       }
     } else if (window.showSaveFilePicker) {
-      this.handle = await pickSave(this.name);
-      if (!this.handle) return;
-      this.name = this.handle.name;
+      const picked = await pickSave(this.name);
+      if (!picked) return;
+      this.link(picked);
+      this.name = picked.name;
     }
 
     if (this.handle) {
@@ -229,7 +247,7 @@ export class Session {
 
   /** Picks up edits made by other programs while this window was away. */
   async refresh() {
-    if (!this.handle) return;
+    if (!this.handle || !(await hasAccess(this.handle))) return;
     const file = await this.handle.getFile();
     if (file.lastModified === this.modified) return;
     if (this.dirty) return this.notify(this.t.changedOnDisk);
@@ -237,7 +255,7 @@ export class Session {
     const { root, frame, lossless } = read(await file.text());
     this.modified = file.lastModified;
     const text = compose(root.children, frame);
-    if (text === this.saved) return;
+    if (text === this.saved) return this.keepDraft();
     this.saved = text;
     if (!lossless) this.detach();
     else this.notify(this.t.reloaded);

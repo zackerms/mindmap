@@ -74,7 +74,11 @@ const toolbar = createToolbar(t, {
   save,
 });
 const notify = (message: string) => toolbar.notify(message);
-const showFile = () => toolbar.showFile(session.name, session.dirty);
+const showFile = () => {
+  toolbar.showFile(session.name, session.dirty);
+  // Tells the browser's tabs apart.
+  document.title = `${session.dirty ? "• " : ""}${session.name} - mindmap`;
+};
 
 const session: Session = new Session(() => editor, t, notify);
 const editor = new Editor(
@@ -131,4 +135,4 @@ window.addEventListener("keydown", (event) => {
 
 window.addEventListener("focus", () => run(() => session.refresh()));
 
-session.restore();
+run(() => session.restore());

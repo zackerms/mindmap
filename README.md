@@ -52,6 +52,8 @@ Drag the background or scroll to pan. Pinch, or scroll while holding `⌘`, to z
   not their contents, and may ask for permission again.
 - If another program changes the open file, it is reloaded when you return to the
   window. With unsaved changes you are warned before anything is overwritten.
+- Each browser tab holds its own file, named in the tab's title. A new tab starts
+  blank, or with the unsaved work of a closed one.
 - A file may hold several lists among headings, paragraphs and code. Each list
   becomes its own tree, and saving leaves all other text as it was.
 - A layout that cannot be written back, such as a paragraph inside a list item,
@@ -79,7 +81,8 @@ npm run build   # static files in dist/
 - `src/view/` draws the map and the controls around it.
 - `src/keymap.ts` lists what each key does, as commands from `src/commands.ts`.
 - `src/editor.ts` turns input into model changes and redraws the view.
-- `src/files.ts` opens and saves files; `src/recent.ts` remembers them.
+- `src/files.ts` opens and saves files; `src/recent.ts` remembers them and
+  `src/drafts.ts` keeps unsaved work.
 
 ## Deployment
 
