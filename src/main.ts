@@ -67,11 +67,6 @@ const toolbar = createToolbar(t, {
   open,
   recent: showRecent,
   save,
-  copy: () =>
-    run(async () => {
-      await navigator.clipboard.writeText(editor.doc.toMarkdown());
-      notify(t.copied);
-    }),
 });
 const notify = (message: string) => toolbar.notify(message);
 const showFile = () => toolbar.showFile(session.name, session.dirty);

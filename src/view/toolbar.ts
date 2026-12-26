@@ -6,7 +6,6 @@ export interface ToolbarActions {
   /** Left out where the browser cannot reopen files. */
   recent?(): void;
   save(): void;
-  copy(): void;
 }
 
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text = "") {
@@ -27,7 +26,7 @@ export function createToolbar(t: Messages, actions: ToolbarActions) {
   const hint = apple ? t.hint : t.hint.replaceAll("⌘", "Ctrl+").replace("⌥", "Alt+");
 
   const buttons: Partial<Record<keyof ToolbarActions, HTMLButtonElement>> = {};
-  for (const name of ["newFile", "open", "recent", "save", "copy"] as const) {
+  for (const name of ["newFile", "open", "recent", "save"] as const) {
     if (!actions[name]) continue;
     const button = element("button", "", t[name]);
     button.type = "button";
